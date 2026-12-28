@@ -12,23 +12,28 @@ function box(x,y,z,a,b,d,c){
  if(i&&j&&k&&i<a-1&&j<b-1&&k<d-1)continue
  dot(x+i,y+j,z+k,c,j===b-1?1.12:i===a-1?.72:i===0?.96:.88)
  }}
-function ball(x,y,z,a,b,d,c,r=.06){
+function ball(x,y,z,a,b,d,c,r=.06,floor=-Infinity){
  for(let i=-a;i<=a;i++)for(let k=-d;k<=d;k++){
  let h=1-(i/a)**2-(k/d)**2;if(h<0)continue
  let u=Math.sqrt(h)*b,m=Math.sqrt(Math.max(0,1-((Math.abs(i)+1)/a)**2-((Math.abs(k)+1)/d)**2))*b
- for(let j=u;j>=m-.5;j--)for(let l of [-1,1])dot(x+i,y+j*l,z+k,c,.84+.22*j*l/b-.14*i/a+r*(rand()-.5))
+ for(let j=u;j>=m-.5;j--)for(let l of [-1,1]){
+ const shade=.84+.22*j*l/b-.14*i/a+r*(rand()-.5)
+ if(y+j*l>=floor)dot(x+i,y+j*l,z+k,c,shade)
+ }
  }}
 // Rounded square lacquer basin with a flared cornice and raised corner feet
 function edge(x,z){
  let a=Math.abs(x)-77,b=Math.abs(z)-66
  return Math.min(0,Math.max(a,b))+Math.hypot(Math.max(a,0),Math.max(b,0))
 }
+layer=9
 for(let x of [-65,65])for(let z of [-55,55]){
  box(x-9,-35,z-8,19,10,17,'252635')
  box(x-10,-34,z-9,21,2,19,'a34130')
  box(x-11,-30,z-10,23,3,21,'483136')
 }
 for(let x=-87;x<=87;x++)for(let z=-76;z<=76;z++){
+ layer=9
  let d=edge(x,z);if(d>10)continue
  // Recessed underside with a gilt border, a flowering twig and a maker's mark.
  if(d<=1){
@@ -48,12 +53,14 @@ for(let x=-87;x<=87;x++)for(let z=-76;z<=76;z++){
  if(d>0&&d<=9)dot(x,-3,z,'52292a',f)
  }
  if(d>3)continue
+ layer=0
  if(pond(x,z))dot(x,0,z,rand()<.04?'a6edcf':'389f9a',.97+.15*sin(z*.4)+rand()*.1)
  else{
  let h=2+Math.round(1.3*sin(x/9)*cos(z/8))
  for(let j=0;j<=h;j++)dot(x,j,z,j<h?'476950':'8eb85d',.86+.26*rand()-.13*sin(z/7+x/12))
  }
 }
+layer=9
 function gilt(x,z,color='ddae66'){dot(x,-28,z,color)}
 function twig(points){
  for(let k=1;k<points.length;k++){
@@ -85,6 +92,7 @@ for(let sign of [-1,1])for(let axis of [0,1]){
  for(let j=0;j<5;j++)for(let t=0;t<6.28;t+=.22)inlay(3.3*sin(j*1.257)+1.3*cos(t),3.3*cos(j*1.257)+1.3*sin(t))
  inlay(0,0)
 }
+layer=0
 for(let i=0;i<96;i++){
  let x=i<48?i%24*6.45-74:i<72?-73:73,z=i<48?(i<24?-62:62):i%24*5.4-62
  if(z>57&&x<-20&&x>-52)continue
@@ -111,6 +119,7 @@ for(let [x,z,r] of [[-60,-38,11],[-48,-42,7],[56,40,7],[64,34,10],[63,-43,9],[-6
 for(let i=0;i<10;i++)ball(-34+i*6,4,34-i*5,5,1.6,4,'c4b69a')
 for(let [x,z] of [[-45,0],[-38,-5],[51,29],[58,20],[-49,17],[11,46]])ball(x,4,z,7,3+rand()*7,6,'637378',.18)
 for(let i=0;i<260;i++){let x=rand()*134-67,z=rand()*98-49;if(!pond(x,z)&&x*x+z*z*1.68<4700)dot(x,4,z,rand()<.65?'ffb1b6':'ffdd86')}
+layer=8
 // Timber pavilion with continuous windows and projecting eaves
 box(6,5,-36,48,3,30,'9a5946')
 for(let x=10;x<52;x+=9)for(let z of [-30,-13])box(x,1,z,2,6,2,'3d3036')
@@ -221,7 +230,7 @@ function render(){
  }
  if(s.desert){
  let red=c&255,g=c>>8&255,b=c>>16&255
- if(id===2&&levels.bell&&red>180){
+ if((id===2||id===9)&&levels.bell&&red>180){
  let light=levels.bell/100
  red=255;g=Math.min(255,g+light*71);b=Math.min(255,b+light*38)
  }else{
@@ -233,7 +242,7 @@ function render(){
  c=tint('e9f5ff',.93-.065*data[i]/88+.042*sin(data[i+2]*.6))
  pixel(data[i],data[i+1]+.8,data[i+2],c,id,r)
  }
- if(id===2&&(c&255)>145&&!levels.bell)c=tint('626572')
+ if((id===2||id===9)&&(c&255)>145&&!levels.bell)c=tint('626572')
  pixel(data[i],data[i+1],data[i+2],c,id,r)
  }
  if(!s.desert&&s.autumn)for(let i=0;i<140;i++){
@@ -245,6 +254,7 @@ function render(){
  if(ac)panGarden()
 }
 function panGarden(){
+ if(pans.pad)pans.pad.pan.setTargetAtTime((30*C+20*S)/85,ac.currentTime,.1)
  for(let [key,x,z] of s.desert?[['pond',0,0],['bell',42,15],['strings',-28,1]]:[['pond',18,24],['bell',57,7],['strings',-30,0]])if(pans[key])pans[key].pan.setTargetAtTime((x*C-z*S)/70,ac.currentTime,.07)
 }
 window.panGarden=panGarden
@@ -316,6 +326,27 @@ function frame(ms){
  if(Math.abs(x)<88)pixel(x,y,z,tint(j<4?'a9e467':'eafeda'),6,j<4?2:0)
  }}
  if(s.season!==3)for(let i=0;i<rain*300;i++)for(let j=0;j<6;j++)pixel(83*sin(i*25)-j*wind,111-145*((t*(.8+rain*.6)+i*.618)%1)+j,59*cos(i*11),tint(j>2?'9fcbd8':'d9f7ff'),5,0)
+ // Illuminate the visible windows and send a ripple along the ceramic glaze.
+ if(levels.pad||levels.drone){
+  const building=levels.pad/100,pot=levels.drone/100
+  for(let i=0;i<buf.length;i++){
+   const id=baseIds[i]
+   if((id!==9||!building)&&(id!==10||!pot)||dep[i]!==baseDepth[i])continue
+   const c=buf[i],r=c&255,g=c>>8&255,b=c>>16&255
+   let a,R,G,B
+   if(id===9){
+    if(r<=g||g<=b||g<68)continue
+    a=(.32+.65*building)*(.72+.28*sin(t*.94+i%w*.065))
+    R=255;G=s.desert?157:229;B=s.desert?193:134
+   }else{
+    if(g<=r||g<42)continue
+    const phase=(i%w+.7*Math.floor(i/w))/L*.062-t*.78
+    a=(.22+.57*pot)*(.15+.85*((1+cos(phase))*.5)**6)
+    R=s.desert?101:255;G=s.desert?255:195;B=s.desert?246:174
+   }
+   buf[i]=0xff000000|(r+(R-r)*a)|((g+(G-g)*a)<<8)|((b+(B-b)*a)<<16)
+  }
+ }
  ctx.putImageData(im,0,0)
  function project(x,y,z){return [Math.round(w/2+L*(x*C-z*S)),Math.round(h/2+L*(mid-y*U+(x*S+z*C)*V))]}
  function visible(x,y,z){
@@ -439,7 +470,7 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
 canvas.onpointerup=e=>{
  fingers.delete(e.pointerId)
- if(!moved){let r=canvas.getBoundingClientRect(),id=ids[Math.floor((e.clientX-r.left)*w/r.width)+w*Math.floor((e.clientY-r.top)*h/r.height)];if(id===7)callBird();else if(s.desert&&id===1)return;else if(id&&id<=6&&!(V<0&&id===1))quick(['','pond','bell','strings','pond','rain','wind','birds'][id])}
+ if(!moved){let r=canvas.getBoundingClientRect(),id=ids[Math.floor((e.clientX-r.left)*w/r.width)+w*Math.floor((e.clientY-r.top)*h/r.height)];if(id===9||id===10)quick(id===9?'pad':'drone');else if(id===7)callBird();else if(s.desert&&id===1)return;else if(id&&id<=6&&!(V<0&&id===1))quick(['','pond','bell','strings','pond','rain','wind','birds'][id])}
 }
 canvas.onkeydown=e=>{let d={ArrowLeft:[.15,0],ArrowRight:[-.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12],'+':[0,0,1.1],'-':[0,0,.9]}[e.key];if(d){e.preventDefault();change(...d)}}
 window.reframe=()=>dirty=true

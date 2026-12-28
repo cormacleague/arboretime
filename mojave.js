@@ -3,6 +3,7 @@ function mojave({dot,ball,box,limb,rand,set}){
  const {sin,cos,abs,hypot,PI}=Math
  // Turquoise butterfly bowl, rolled lip, three splayed brass legs
  function outline(x,z){return ((abs(x)/86)**4+(abs(z+8-17*(x/86)**2)/60)**4)**.25}
+ set(9)
  for(let [x,z] of [[-56,25],[56,25],[0,-43]]){
   for(let j=0;j<=16;j++){
    let r=2+j*.16
@@ -10,6 +11,7 @@ function mojave({dot,ball,box,limb,rand,set}){
   }
  }
  for(let x=-86;x<=86;x++)for(let z=-71;z<=71;z++){
+  set(9)
   let d=outline(x,z)
   if(d>1)continue
   if(d<.84){
@@ -22,19 +24,28 @@ function mojave({dot,ball,box,limb,rand,set}){
   }
   if(d>.94){dot(x,2,z,'66e1c9');continue}
   let road=abs(z-roadZ(x))
+  set(0)
   if(road<10){
    set(3)
    dot(x,2,z,road>9?'eee2cb':road<.95&&((x+90)%12)<7?'ffd26b':'514451')
    set(0)
   }else dot(x,2,z,rand()<.035?'bc7552':'eda977',.94+.07*rand()+.04*sin(z*.42+x*.06))
  }
- for(let [x,z,r,h] of [[-60,-20,16,31],[-42,-34,14,24],[-25,-44,13,15],[-68,3,10,12],[62,-19,17,24],[69,-5,12,15],[62,12,9,9],[-50,48,9,7],[45,50,7,6]]){
-  for(let j=0;j<3;j++)ball(x+j*3,3,z+j*4,r-j*2,h*(1-j*.33),r-j*2,['ad6251','c07b61','df9166'][j],.13)
+ set(0)
+ // Keep the full dome by sliding its footprint inward before trimming at soil height.
+ function rock(x,y,z,r,h,d,color,rough){
+  while([[r,d],[r,-d],[-r,d],[-r,-d]].some(([a,b])=>outline(x+a,z+b)>.935)){
+   x*=.97;z*=.97
+  }
+  ball(x,y,z,r,h,d,color,rough,2)
+ }
+ for(let [x,z,r,h] of [[-60,-20,16,31],[-42,-34,14,24],[-25,-44,13,15],[-68,3,10,12],[62,-19,17,24],[69,-5,12,15],[62,4,9,9],[-50,44,7,7],[45,13,6,6]]){
+  for(let j=0;j<3;j++)rock(x+j*3,3,z+j*4,r-j*2,h*(1-j*.33),r-j*2,['ad6251','c07b61','df9166'][j],.13)
  }
  for(let i=0;i<100;i++){
   let x=rand()*154-77,z=rand()*98-45
-  if(abs(z-roadZ(x))<13||outline(x,z)>.88||x>0&&z<10)continue
-  ball(Math.round(x),3,Math.round(z),2,rand()*3+1,2,i%3?'b57250':'8a964b')
+  if(abs(z-roadZ(x))<14||outline(x,z)>.88||x>0&&z<10)continue
+  rock(Math.round(x),3,Math.round(z),2,rand()*3+1,2,i%3?'b57250':'8a964b')
  }
  // The characteristic forked silhouette and radiating spines.
  set(2)
@@ -53,7 +64,7 @@ function mojave({dot,ball,box,limb,rand,set}){
  arm([[-30,43,3,5],[-11,44,9,4],[-3,51,11,3],[-1,66,11,2]])
  arm([[-29,27,6,4],[-22,36,18,3],[-23,50,20,2]])
  // Half-Life Café. Wraparound windows, butterfly roof and projecting neon fascia.
- set(1)
+ set(8)
  box(3,3,-38,55,3,46,'d58662')
  box(8,6,-34,46,19,32,'ffbc63')
  for(let x=8;x<55;x+=6)box(x,6,-35,1,20,34,'533445')
@@ -68,6 +79,7 @@ function mojave({dot,ball,box,limb,rand,set}){
   if(x%6===0)box(x,h+5,-42,1,1,49,'f7a575')
  }
  for(let x of [4,57])box(x,6,4,2,20+Math.floor(abs(x-22)*.29),2,'5c3a48')
+ set(1)
  box(40,3,13,3,52,3,'883957')
  box(43,3,14,1,50,1,'ffb552')
  box(23,32,12,39,13,5,'133f51')

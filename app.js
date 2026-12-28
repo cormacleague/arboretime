@@ -138,8 +138,9 @@ rain:['   www    ','  wwwwWw  ',' wwWWwwwW ','wWWWWWWWWW',' WWWWWWWW ','  b  b  
 pond:['     Y   y','  wwwy  yy',' wYYww YY ','w.YYYwwY  ','wwwYYwYY  ',' wwWWy YY ','   yy   yy','         y','          '],
 birds:['    ggg   ','   ggg.g  ','   gggwwYY','  gGGGww  ',' gGGGwww  ','gGGGwwW   ','GGG Y Y   ','GG  YYyy  ','G         '],
 bell:['    y     ','  yyyyy   ',' ywwYYyy  ',' ywYYYYy  ',' ywYYYYy  ',' yyYYYyy  ','  yyyyy   ','    Y     ','   yYy    ']}
+Object.assign(sprites,{pad:['    yy    ','   yWWy   ',' WGGGGGGW ','GG......GG',' yYYyyYYy ',' ywwyywwy ',' yYYyyYYy ','yyyyyyyyyy',' ..    .. '],drone:['          ','YYYYYYYYYY','yPPPPPPPPy',' GGGYYGGG ',' GGYwwYGG ',' GGGYYGGG ',' yyyyyyyy ',' yy    yy ','          ']})
 const remembered=s.remembered||{wind:40,strings:65,rain:45,birds:32,pond:48,bell:40}
-s.remembered=remembered
+remembered.pad ||= 32;remembered.drone ||= 23;s.remembered=remembered
 const artwork={}, strip=document.createElement('div')
 strip.id='strip';$('actions').after(strip)
 let chosen='strings'
@@ -190,7 +191,7 @@ function mixer(focus){
 $('mix').onclick=()=>mixer()
 Object.keys(sprites).forEach((k,i)=>{
  let b=document.createElement('button');b.id='btn'+k;b.title=names[k];b.setAttribute('aria-label',names[k]);b.onclick=()=>quick(k)
- b.innerHTML=artwork[k]=spriteSVG(sprites[k]);$(i<3?'left':'right').append(b)
+ b.innerHTML=artwork[k]=spriteSVG(sprites[k]);$(i<3||k==='pad'?'left':'right').append(b)
 })
 function spriteSVG(rows){
  let art=''
@@ -270,6 +271,8 @@ const fauna=[
  ['    yw yw ','    yw yw ','    yy yy ','   yyy.yY ',' yyyyyww  ','yywwyyw   ','wyyyy y   ',' yyyyyyy  ','          '],
  ['       y y','      yy.y','     yywwY','yyyyyyyw  ',' yyyyyy   ','yw y y y  ','w  y y yy ','   yy yy  ','          ']]
 const desertIcons={
+pad:['        pp','pp    ppYY','YYppppYY  ','  YYYYyyy ',' GwwYwwYG ',' GbbybbyG ',' GYYyYYyG ',' GGGGGGGG ','yyyyyyyyyy'],
+drone:['          ','YYYYYYYYYY','bbbbbbbbbb',' GbbbbbbG ',' GGGGGGGG ','  YYYYYY  ','  y    y  ',' y      y ',' .      . '],
  strings:['    g    g',' g  G   gG',' G  y  GG ',' yy y yy  ','  yyy y   ','    yy    ','    y     ','    y     ','   yyy    '],
  pond:['          ','   wwwww  ','  pb.bbp  ','pppppppppp','pwwppppwwY','pppppppppp',' .w.  .w. ','  .    .  ','          '],
  bell:['    p     ',' p  p  p  ','  p Y p   ','   YYY    ','pppYwYppp ','   YYY    ','  p Y p   ',' p  p  p  ','    p     ']}
@@ -284,7 +287,7 @@ function gardenView(){
  $('tree').setAttribute('aria-label',(d?'Joshua Tree':'Sakura')+' · '+$('tree').title)
  canvas.setAttribute('aria-label',(d?'Joshua Tree':'Sakura')+' miniature. Drag to orbit, pinch to zoom, or use arrow keys.')
  $('sky').hidden=!d;$('sky').textContent=s.sky
- Object.assign(names,baseNames,d?{strings:'Yucca · steel',pond:'Highway',bell:'Neon · bells'}:{})
+ Object.assign(names,baseNames,d?{strings:'Yucca · steel',pond:'Highway',bell:'Neon · bells',pad:'Café · pad',drone:'Bowl · drone'}:{})
  for(let k in desertIcons){
  let b=$('btn'+k);b.innerHTML=artwork[k]=d?spriteSVG(desertIcons[k]):baseArt[k]
  b.title=names[k];b.setAttribute('aria-label',names[k])
@@ -298,7 +301,7 @@ $('tree').onclick=()=>{
  s[s.desert?'mojaveMix':'sakuraMix']={levels:{...levels},patch:{...patch},scales:[...s.seasonScales],remembered:{...remembered}}
  s.desert=!s.desert
  let mix=s[s.desert?'mojaveMix':'sakuraMix']||{levels:{strings:58,wind:25,pond:43,rain:0,birds:19,bell:33},patch:{...initial,tempo:69,space:26,echo:28,detune:7},scales:[2,3,2,3]}
- Object.assign(levels,mix.levels);Object.assign(patch,mix.patch);Object.assign(remembered,mix.remembered||mix.levels)
+ Object.assign(levels,{pad:0,drone:0},mix.levels);Object.assign(patch,mix.patch);Object.assign(remembered,{pad:32,drone:23},mix.remembered||mix.levels)
  for(let k of Object.keys(levels))if(!remembered[k])remembered[k]=35
  s.seasonScales=mix.scales;undoPatch=null
  gardenView();save();tune();phrase=[];cursor=0;remaining=0

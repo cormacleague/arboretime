@@ -8,8 +8,8 @@ function tune(){
  space.gain.setTargetAtTime(patch.space/100,ac.currentTime,.04)
  delay.delayTime.setTargetAtTime(40/patch.tempo,ac.currentTime,.1)
 }
-let levels={strings:63,wind:32,rain:0,pond:34,birds:15,bell:26},scale=0
-const scales=[[0,2,5,7,9],[0,1,5,7,8],[0,2,4,7,9],[0,3,5,7,10]],names={strings:'Cherry · plucks',wind:'Wind',rain:'Rain',pond:'Koi · bass',birds:'Uguisu',bell:'Lantern · bells'}
+let levels={strings:63,wind:32,rain:0,pond:34,birds:15,bell:26,pad:0,drone:0},scale=0
+const scales=[[0,2,5,7,9],[0,1,5,7,8],[0,2,4,7,9],[0,3,5,7,10]],names={strings:'Cherry · plucks',wind:'Wind',rain:'Rain',pond:'Koi · bass',birds:'Uguisu',bell:'Lantern · bells',pad:'Pavilion · pad',drone:'Pot · drone'}
 let ac,master,voices={},audible=false,beat=0
 let roadGain,roadFilter,roadPan
 function roadAudio(x,z,along){
@@ -33,7 +33,7 @@ function initAudio(){
  delay.connect(feedback).connect(delay);delay.connect(echo).connect(master)
  for(let key of Object.keys(names)){
  let v=voices[key]=ac.createGain();if(ac.createStereoPanner){let p=pans[key]=ac.createStereoPanner();v.connect(p).connect(master)}else v.connect(master);v.gain.value=levels[key]/100
- if(['bell','strings','birds','pond'].includes(key)){v.connect(delay);v.connect(room)}
+ if(['bell','strings','birds','pond','pad'].includes(key)){v.connect(delay);v.connect(room)}
  }
  window.panGarden();const noise=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),samples=noise.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
@@ -186,6 +186,47 @@ function sing(at,manual=false){
  whistle(.89,.14,[2150,2770,3060,2690,2400],.097)
  whistle(1.06,.29,[2090,2660,2890,2600,2240,1880,1630,1490],.12)
 }
+// Long, overlapping voices. Retune by fading banks instead of bending a held chord.
+let bedKey='',bed=[],nextChord=0,chord=0
+function atmosphere(t){
+ const key=[s.desert,scale,patch.shift,patch.detune].join('/')
+ const changed=key!==bedKey
+ if(changed){bedKey=key;chord=0}
+ for(const k of ['pad','drone']){
+  const pad=k==='pad'
+  if(!changed&&(!pad||t<nextChord))continue
+  const fade=changed?1.7:4
+  if(bed[k]){
+   const {gain,nodes}=bed[k]
+   gain.gain.setTargetAtTime(0,t,fade/4)
+   for(const node of nodes)node.stop(t+fade*2)
+  }
+  if(pad){
+   if(!changed)chord=pick([0,1,2,3].filter(i=>i!==chord))
+   nextChord=t+pick([16,20,24])*60/patch.tempo
+  }
+  const gain=ac.createGain(),nodes=[]
+  bed[k]={gain,nodes}
+  gain.gain.value=0;gain.gain.setTargetAtTime(1,t,fade/4)
+  gain.connect(voices[k])
+  const notes=pad?[[-5,-2,2],[-5,-1,3],[-3,0,4],[-5,-2,1]][chord]:[-10,-7,-5]
+  notes.forEach((n,i)=>{
+   const amp=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain()
+   amp.gain.value=(pad?.051:[.102,.036,.03][i])
+   depth.gain.value=amp.gain.value*.32
+   lfo.frequency.value=(pad?.039:.019)+i*.007+Math.random()*.009
+   lfo.connect(depth).connect(amp.gain);amp.connect(gain)
+   lfo.start(t);nodes.push(lfo)
+   for(const sign of [-1,1]){
+    const o=ac.createOscillator()
+    o.type=(s.desert?sign===1:i===1&&sign===1)?'triangle':'sine'
+    o.frequency.value=pitch(n)
+    o.detune.value=sign*((pad?3:1.2)+patch.detune*.35)
+    o.connect(amp);o.start(t);nodes.push(o)
+   }
+  })
+ }
+}
 function schedule(at){
  if(cursor>=phrase.length)grow()
  for(let [k,n,d,v] of phrase[cursor++]){
@@ -201,7 +242,7 @@ function schedule(at){
 }
 setInterval(()=>{
  if(!audible||ac.state!=='running')return
- let t=ac.currentTime;if(beat<t)beat=t+.035
+ let t=ac.currentTime;atmosphere(t);if(beat<t)beat=t+.035
  while(beat<t+.16){schedule(beat);beat+=30/patch.tempo}
 },55)
 async function toggleAudio(){

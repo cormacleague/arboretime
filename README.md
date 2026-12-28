@@ -14,6 +14,8 @@ Tap Dusk to switch between night, day, and a cycling sky. Rotate the garden with
 
 Drag the garden to orbit, pinch to zoom, or focus the garden and use the arrow and plus/minus keys. Tap the season to cycle through spring blossoms, summer fireflies, autumn leaves, and winter snowfall. Listen for the uguisu, frog, cricket, and winter bird.
 
+Tap the pavilion or café for slowly changing chords and the planter for a sustained drone. The bottom pair of pixel icons controls these layers independently in each garden. Both start off.
+
 Sound starts muted. Use **Sounds** to mix the layers or **Gardener** to adjust tempo, tuning, effects, and instrument voices. Each season remembers its scale.
 
 ## Clocks
