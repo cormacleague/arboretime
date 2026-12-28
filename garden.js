@@ -322,6 +322,44 @@ function frame(ms){
  let [a,b]=project(x,y,z)
  return a>=0&&a<w&&b>=0&&b<h&&dep[b*w+a]<=y*V+(x*S+z*C)*U+3
  }
+ // Winter garlands hang from the fork tips and wrap behind the crown.
+ if(s.desert&&s.season===3&&light){
+  const colors=['#ff385e','#ffbd29','#00dbbc','#ff668f','#ffde48']
+  let n=0
+  function bulb(x,y,z,star=false){
+   const i=n++,color=star?'#ffba23':colors[i%5]
+   if(!visible(x,y,z))return
+   const [a,b]=project(x,y,z),u=Math.max(1,Math.round(L*.82))
+   const pulse=.82+.18*sin(t*1.75+i*2.3),r=u*(star?10:6)*pulse
+   const halo=ctx.createRadialGradient(a,b,0,a,b,r)
+   halo.addColorStop(0,color);halo.addColorStop(1,color+'00')
+   ctx.globalAlpha=(.35+.36*night+.26*light)*pulse
+   ctx.fillStyle=halo;ctx.fillRect(a-r,b-r,r*2,r*2)
+   ctx.globalAlpha=1
+   function square(dx,dy,size,c){
+    ctx.fillStyle=c;ctx.fillRect(a+dx*u,b+dy*u,size*u,size*u)
+   }
+   if(star){
+    for(let j=-4;j<=4;j++)for(let k=-4;k<=4;k++){
+     let d=Math.abs(j)+Math.abs(k)
+     if(d<=3||d===4&&(!j||!k))square(j,k,1,d<=1?'#fffddd':d<=2?'#ffe773':color)
+    }
+   }else{
+    square(-1,-1,3,color);square(0,0,1,'#fffbe4')
+   }
+  }
+  function strand(p,q,count,sag){
+   for(let j=0;j<count;j++){
+    let f=j/count,g=1-f
+    bulb(p[0]*g+q[0]*f,p[1]*g+q[1]*f-4*sag*f*g,p[2]*g+q[2]*f)
+   }
+  }
+  const left=[-59,68,19],top=[-21,88,16],right=[4,68,24],low=[-23,52,34],back=[-41,78,-22]
+  strand(left,top,6,11);strand(top,right,5,6)
+  strand(right,low,5,7);strand(low,left,6,9)
+  strand(left,back,6,8);strand(back,right,8,10)
+  bulb(-22,105,0,true)
+ }
  if(s.desert&&light&&visible(42,59,15)){
  const [x,y]=project(42,59,15),r=L*(15+15*light)
  const glow=ctx.createRadialGradient(x,y,0,x,y,r)
