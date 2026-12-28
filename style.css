@@ -95,3 +95,7 @@ button:disabled{opacity:.4;cursor:default}
 @media(max-width:650px){#sky{top:54px;padding:0 10px;min-height:34px;gap:4px}.mojave .caption b{font-size:20px}.mojave #tree b:after{font-size:14px}.mojave .tools{gap:8px}}
 @media(max-width:370px){.mojave #mix{font-size:0;gap:0}.mojave .tools{gap:14px}}
 .mojave.brightSky header,.mojave.brightSky header button{color:#103b3c;text-shadow:none}.mojave.brightSky #sound{border-color:#103b3c88}
+.mojave .morning{position:absolute;z-index:-2;inset:0;pointer-events:none;opacity:var(--rose,0);background:radial-gradient(ellipse at 20% 45%,#fff5ca 0%,transparent 34%),linear-gradient(#b3b8e3,#ffbdca 36%,#ffdfaa 61%,#a57377 76%,#103b3c)}
+#about{color:var(--pink);margin-inline:5px;text-decoration:underline;text-underline-offset:4px}
+#guide{line-height:1.5;text-align:left}
+#guide strong{color:#fff3df}

@@ -258,16 +258,35 @@ function panGarden(){
  for(let [key,x,z] of s.desert?[['pond',0,0],['bell',42,15],['strings',-28,1]]:[['pond',18,24],['bell',57,7],['strings',-30,0]])if(pans[key])pans[key].pan.setTargetAtTime((x*C-z*S)/70,ac.currentTime,.07)
 }
 window.panGarden=panGarden
+// A repeating 12-minute day or one daylight arc per timed focus interval.
+function gardenSky(ms,now){
+ const still={Dawn:[.13,1],Day:[0,0],Dusk:[.45,0],Night:[1,0]}
+ if(still[s.sky])return still[s.sky]
+ const timed=s.sky==='Focus'&&s.mode!==1
+ if(!timed&&!motion)return still.Dusk
+ const progress=timed?Math.min(1,(s.elapsed+delta(now))/duration()):0
+ const p=timed?(s.break?3+progress:3*progress):(ms/180000+2)%4
+ const stages=['Dawn','Day','Dusk','Night','Dawn']
+ const i=Math.min(3,Math.floor(p)),a=still[stages[i]],b=still[stages[i+1]]
+ const u=p-i,f=motion?u*u*(3-2*u):Math.round(u)
+ return a.map((v,j)=>Math.round((v+(b[j]-v)*f)*200)/200)
+}
+let dawn=-1
 let night=0
 function frame(ms){
  requestAnimationFrame(frame)
- if(!dirty&&(!motion||ms-prev<52))return
+ if(!dirty&&ms-prev<52)return
  if(s.desert){
- let shade=s.sky==='Cycle'&&motion?Math.round(32*(1+sin(ms/114592)))/64:({Day:0,Dusk:.45,Night:1}[s.sky]??.45)
+ const [shade,rose]=gardenSky(ms,Date.now())
+ if(rose!==dawn||dirty){
+  dawn=rose
+  canvas.parentNode.style.setProperty('--rose',rose)
+ }
  if(shade!==night||dirty){
- night=shade;dirty=true;document.body.classList.toggle('brightSky',night<.38)
- canvas.parentNode.style.setProperty('--shade',night)
+  night=shade;dirty=true;document.body.classList.toggle('brightSky',night<.38)
+  canvas.parentNode.style.setProperty('--shade',night)
  }}
+ if(!motion&&!dirty){prev=ms;return}
  prev=ms;if(dirty)render();else{buf.set(cache);dep.set(baseDepth);ids.set(baseIds)}
  let t=motion?ms/1000:0
  const wind=levels.wind/100,rain=levels.rain/100,bloom=levels.strings/100,fish=levels.pond/100,birds=levels.birds/100,light=levels.bell/100

@@ -8,7 +8,7 @@ Tap the tree name ⇄ to switch gardens while your timer continues. Each garden 
 
 ## Joshua Tree
 
-Tap Dusk to switch between night, day, and a cycling sky. Rotate the garden with headphones on to hear a coupe pass the café in stereo. Mix highway noise, synth steel, wind, rain, seasonal wildlife, and neon bells. Look for a roadrunner, jackrabbit, raven, or coyote as the seasons change.
+Tap the sky to choose Dawn, Day, Dusk, Night, Cycle, or Focus. Cycle repeats every 12 minutes. In Pomodoro and Combined, Focus takes one interval from dawn to night and brings back dawn during the break. Open History → About for a short guide. Rotate the garden with headphones on to hear a coupe pass the café in stereo. Mix highway noise, synth steel, wind, rain, seasonal wildlife, and neon bells. Look for a roadrunner, jackrabbit, raven, or coyote as the seasons change.
 
 ## Sakura
 

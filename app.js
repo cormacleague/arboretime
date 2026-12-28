@@ -84,7 +84,7 @@ function refresh(){
  let now=Date.now();sync(now);let running=!!s.since;commit(now)
  if(i===1||s.mode===1){s.break=false;s.round=1;s.elapsed=0}
  if(!s.task)s.task=s.tasks.find(a=>!a.archived).id
- s.mode=i;s.since=running?now:0;refresh()
+ s.mode=i;s.since=running?now:0;skyLabel();refresh()
 })
 $('start').onclick=()=>{let now=Date.now();sync(now);if(s.since)commit(now);else s.since=now;refresh()}
 $('reset').onclick=()=>{sync();commit(Date.now());s.elapsed=0;refresh();notify('Interval reset · time logged')}
@@ -111,7 +111,13 @@ $('settings').onclick=()=>{
  s.auto=$('auto').checked;motion=s.motion=$("move").checked;reframe();closePanel();refresh()}
 }
 $('historyBtn').onclick=()=>{
- openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><button class="primary" id="export">Export CSV</button>')
+ openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><div class="row"><button class="primary" id="export">Export CSV</button><button id="about" aria-expanded="false" aria-controls="guide">About</button></div><section id="guide" hidden><h3>Arboretime · 木の刻</h3><p>Arboretime pairs a focus clock with a miniature garden. Drag to turn the garden, tap the tree name to switch landscapes, or change the season to hear different wildlife.</p><p>Turn on <strong>Sound</strong> to hear music generated as you work. Tap a building for chords or the pot for a low drone. Mix the layers in <strong>Sounds</strong> and shape the instruments in <strong>Gardener</strong>.</p><p><strong>Pomodoro</strong> alternates focus and breaks. <strong>Chess Plus</strong> counts time on one task at a time. <strong>Combined</strong> lets you switch tasks within a Pomodoro.</p><p>In Joshua Tree, tap the sky button to pick a time of day. <strong>Cycle</strong> repeats every 12 minutes with motion on. <strong>Focus</strong> follows each timed focus interval from dawn to night. Pause the clock to hold the sky. Breaks bring back dawn. Chess Plus uses Cycle instead.</p></section>')
+ $('about').onclick=()=>{
+  const guide=$('guide')
+  guide.hidden=!guide.hidden
+  $('about').setAttribute('aria-expanded',String(!guide.hidden))
+  if(!guide.hidden)guide.scrollIntoView({block:'nearest'})
+ }
  let d=new Date();$('date').value=[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
  function summary(){
  let sums=totals(new Date($('date').value+'T12:00'),Date.now()),all=0
@@ -277,8 +283,14 @@ drone:['          ','YYYYYYYYYY','bbbbbbbbbb',' GbbbbbbG ',' GGGGGGGG ','  YYYYY
  pond:['          ','   wwwww  ','  pb.bbp  ','pppppppppp','pwwppppwwY','pppppppppp',' .w.  .w. ','  .    .  ','          '],
  bell:['    p     ',' p  p  p  ','  p Y p   ','   YYY    ','pppYwYppp ','   YYY    ','  p Y p   ',' p  p  p  ','    p     ']}
 const baseNames={...names},baseArt={...artwork}
+document.getElementById("stars").before(Object.assign(document.createElement("div"),{className:"morning"}))
 s.sky??='Dusk'
-const skies=['Dusk','Night','Day','Cycle']
+const skies=['Dawn','Day','Dusk','Night','Cycle','Focus']
+function skyLabel(){
+ const label=s.sky==='Focus'&&s.mode===1?'Cycle':s.sky
+ $('sky').textContent=label
+ $('sky').title='Change sky · '+label
+}
 function gardenView(){
  const d=!!s.desert
  document.body.classList.toggle('mojave',d)
@@ -286,7 +298,7 @@ function gardenView(){
  $('tree').title=d?'Switch to Sakura':'Switch to Joshua Tree'
  $('tree').setAttribute('aria-label',(d?'Joshua Tree':'Sakura')+' · '+$('tree').title)
  canvas.setAttribute('aria-label',(d?'Joshua Tree':'Sakura')+' miniature. Drag to orbit, pinch to zoom, or use arrow keys.')
- $('sky').hidden=!d;$('sky').textContent=s.sky
+ $('sky').hidden=!d;skyLabel()
  Object.assign(names,baseNames,d?{strings:'Yucca · steel',pond:'Highway',bell:'Neon · bells',pad:'Café · pad',drone:'Bowl · drone'}:{})
  for(let k in desertIcons){
  let b=$('btn'+k);b.innerHTML=artwork[k]=d?spriteSVG(desertIcons[k]):baseArt[k]
@@ -296,7 +308,13 @@ function gardenView(){
  tones.strings[1]=d?'Steel':'Pluck'
  seasonView();selectVoice(chosen)
 }
-$('sky').onclick=()=>{s.sky=skies[(skies.indexOf(s.sky)+1)%4];$('sky').textContent=s.sky;reframe();save()}
+$('sky').onclick=()=>{
+ const choices=s.mode===1?skies.slice(0,-1):skies
+ s.sky=choices[(choices.indexOf($('sky').textContent)+1)%choices.length]
+ skyLabel();reframe();save()
+ if(s.sky==='Focus')notify('One sunrise to nightfall per focus interval')
+ if(s.sky==='Cycle')notify(motion?'Sky cycles every 12 minutes':'Turn on motion for a cycling sky')
+}
 $('tree').onclick=()=>{
  s[s.desert?'mojaveMix':'sakuraMix']={levels:{...levels},patch:{...patch},scales:[...s.seasonScales],remembered:{...remembered}}
  s.desert=!s.desert
