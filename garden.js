@@ -179,15 +179,15 @@ for(let i=0;i<data.length;i+=5)if(data[i+4]!==7){
 return {data,colors,caps,column}
 }
 const sakura=bake()
-let desert
+const scenes={sakura}
 function scene(){
- if(!s.desert)return sakura
- if(!desert){
- cloud=[];layer=0
- mojave({dot,ball,box,limb,rand,set:n=>layer=n})
- desert=bake()
+ if(!scenes[s.garden]){
+   cloud=[];layer=0;seed=771
+   const build={mojave,sonora,maple}[s.garden]
+   build({dot,ball,box,limb,rand,set:n=>layer=n})
+   scenes[s.garden]=bake()
  }
- return desert
+ return scenes[s.garden]
 }
 let yaw=-.25,tilt=.37,zoom=1,w,h,im,buf,dep,ids,cache,baseDepth,dirty=true,L,C,S,V,U,mid,prev=-1
 function size(){let f=Math.min(1,490/canvas.clientHeight);w=canvas.width=Math.round(canvas.clientWidth*f);h=canvas.height=Math.round(canvas.clientHeight*f);im=ctx.createImageData(w,h);buf=new Uint32Array(im.data.buffer);dep=new Float32Array(w*h);ids=new Uint8Array(w*h);dirty=true}
@@ -212,6 +212,18 @@ function render(){
  buf.fill(0);ids.fill(0);dep.fill(-999)
  for(let i=0;i<data.length;i+=5){
  let c=colors[i/5],id=data[i+4]+1
+ if(id===11||id===12){
+  if(s.season===3||!levels.rain)continue
+  if(id===12&&Math.sin(data[i]*.28+data[i+2]*.18)*.5+.5>levels.rain/40)continue
+  id=5
+ }
+ if(id===8&&s.garden==='maple'){
+  if(s.season===3)continue
+  id=3
+  const g=c>>8&255
+  if(!s.autumn)c=tint(s.season===2?'439b52':'9bbd40',.55+g/270)
+  if(!levels.strings)c=tint('97624a',.6+g/260)
+ }
  if(id===8){
  if(s.season===3)continue
  id=3
@@ -228,7 +240,7 @@ function render(){
  let green=c>>8&255
  c=tint('b39e47',green/162)
  }
- if(s.desert){
+ if(s.garden!=='sakura'){
  let red=c&255,g=c>>8&255,b=c>>16&255
  if((id===2||id===9)&&levels.bell&&red>180){
  let light=levels.bell/100
@@ -276,7 +288,7 @@ let night=0
 function frame(ms){
  requestAnimationFrame(frame)
  if(!dirty&&ms-prev<52)return
- if(s.desert){
+ if(s.garden!=='sakura'){
  const [shade,rose]=gardenSky(ms,Date.now())
  if(rose!==dawn||dirty){
   dawn=rose
@@ -290,7 +302,15 @@ function frame(ms){
  prev=ms;if(dirty)render();else{buf.set(cache);dep.set(baseDepth);ids.set(baseIds)}
  let t=motion?ms/1000:0
  const wind=levels.wind/100,rain=levels.rain/100,bloom=levels.strings/100,fish=levels.pond/100,birds=levels.birds/100,light=levels.bell/100
- if(s.desert){
+ if(s.garden==='sonora'||s.garden==='maple'){
+ const pool=s.garden==='sonora'
+ for(let j=0;j<fish*22+rain*18;j++){
+  let x=pool?5+49*(.5+.5*sin(j*13)):60*sin(j*16+t*.04)
+  let z=pool?27+8*cos(j*28):30+6*sin(x*.072)
+  let u=(t*.57+j*.618)%1
+  for(let a=0;a<6.28;a+=.27)pixel(x+6*u*cos(a),pool?4.4:3.4,z+3*u*sin(a),tint(u<.7?'b8fff1':'63caca'),4,0)
+ }
+ }else if(s.desert){
  const a=t/10%1,dx=a*186-93,carX=motion?dx:11,carZ=roadZ(carX)
  if(ac&&audible)roadAudio(carX*C-carZ*S,carX*S+carZ*C,motion?carX:93)
  if(fish&&Math.abs(carX)<88){
@@ -324,7 +344,7 @@ function frame(ms){
  if(y>1)pixel(x,y,z,tint(i%2?'ffffff':'d3efff'),5,i%4?1:0)
  }
  }else if(s.desert){
- if(s.season===1)for(let i=0;i<7;i++)pixel(68*sin(t*.18+i),5,18+cos(i)*5,tint("bd6a39"),6,2)
+ if(s.garden==='mojave'&&s.season===1)for(let i=0;i<7;i++)pixel(68*sin(t*.18+i),5,18+cos(i)*5,tint("bd6a39"),6,2)
  }else if(s.season===2){
  for(let i=0;i<14+light*48;i++){
  let a=t*.28+i*3.7
@@ -336,7 +356,7 @@ function frame(ms){
  if(s.autumn){
  let angle=v*27+i,leaf=tint(['ff9933','ffcc4c','e25225'][i%3])
  for(let k=-1;k<=1;k++)pixel(x+k*cos(angle),y+k*sin(angle),z+k*cos(angle*.8),leaf,3,1)
- }else pixel(x,y,z,tint(i%3?'ff97b1':'fff4de'),3,i%4?1:2)
+ }else if(s.garden==='maple')pixel(x,y,z,tint('a6c951'),3,1);else pixel(x,y,z,tint(i%3?'ff97b1':'fff4de'),3,i%4?1:2)
  }
  for(let i=0;i<wind*6;i++){
  let v=(t*(.12+.19*wind)+i*.38)%1
@@ -373,7 +393,7 @@ function frame(ms){
  return a>=0&&a<w&&b>=0&&b<h&&dep[b*w+a]<=y*V+(x*S+z*C)*U+3
  }
  // Winter garlands hang from the fork tips and wrap behind the crown.
- if(s.desert&&s.season===3&&light){
+ if(s.garden==='mojave'&&s.season===3&&light){
   const colors=['#ff385e','#ffbd29','#00dbbc','#ff668f','#ffde48']
   let n=0
   function bulb(x,y,z,star=false){
@@ -410,13 +430,25 @@ function frame(ms){
   strand(left,back,6,8);strand(back,right,8,10)
   bulb(-22,105,0,true)
  }
- if(s.desert&&light&&visible(42,59,15)){
+ if((s.garden==='maple'||s.garden==='sonora')&&light){
+ const list=s.garden==='maple'?lamps:[[26,19,0],[39,19,0]]
+ for(const [X,Y,Z] of list){
+  if(!visible(X+4*S*U,Y+4*V,Z+4*C*U))continue
+  const [x,y]=project(X,Y,Z)
+  const pulse=.85+.08*sin(t*4+X)+.045*sin(t*9+Z)+.025*sin(t*17+Y)
+  const r=L*(10+18*light)*pulse,glow=ctx.createRadialGradient(x,y,0,x,y,r)
+  glow.addColorStop(0,'rgba(255,246,172,'+pulse*(.48+.5*light)+')')
+  glow.addColorStop(.28,'rgba(255,157,40,'+pulse*(.16+.5*light)+')')
+  glow.addColorStop(1,'#ff682000')
+  ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2)
+ }
+ }else if(s.desert&&light&&visible(42,59,15)){
  const [x,y]=project(42,59,15),r=L*(15+15*light)
  const glow=ctx.createRadialGradient(x,y,0,x,y,r)
  glow.addColorStop(0,'rgba(255,244,152,'+(.42+night*.38)+')');glow.addColorStop(.52,'rgba(255,56,104,'+(.15+night*.21)+')');glow.addColorStop(1,'#ff679900')
  ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r)
  if(s.season===3)for(let j=0;j<12;j++){
- let [a,b]=project(9+j*4,24+Math.abs(j*4-13)*.29,8)
+ let [a,b]=project(5+j*4,31+(5+j*4)*.18,11+(5+j*4)*.14)
  ctx.fillStyle=j%2?'#ff7083':'#fffabc';ctx.fillRect(a,b,4,4)
  }
  }else if(!s.desert&&light&&visible(57,21,7)){

@@ -65,6 +65,11 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  if(k==='pond'){attack=.12;if(preset===1){type='triangle';attack=.04}else if(preset===2){type='sawtooth';amp*=.46;dur*=.38;attack=.012}}
  if(k==='bell'&&preset===1){type='triangle';dur*=.3}
  if(k==='bell'&&preset===2){type='sine';attack=.09;dur*=1.4;hz*=1.5}
+ if(!preset&&k==='strings'){
+  if(s.garden==='maple'){attack=.078;type='sine';dur*=1.45}
+  if(s.garden==='sonora'){attack=.009;type='sine';dur*=.79}
+ }
+ if(!preset&&k==='bell'&&s.garden==='maple'){attack=.14;dur*=1.6;amp*=.78}
  let spread=k==='birds'?0:patch.detune
  let gain=ac.createGain(),e=gain.gain
  e.setValueAtTime(0,at);e.linearRampToValueAtTime(amp/(spread?2:1),at+attack);e.exponentialRampToValueAtTime(.0001,at+dur)
@@ -78,7 +83,7 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  drift.connect(depth).connect(osc.detune);drift.start(at);drift.stop(at+dur+.02)
  }
  osc.frequency.setValueAtTime(hz,at);osc.detune.value=cents
- if(s.desert&&k==='strings'&&!preset){
+ if(s.garden==='mojave'&&k==='strings'&&!preset){
  osc.detune.setValueAtTime(cents-45,at);osc.detune.linearRampToValueAtTime(cents-3,at+.12)
  osc.detune.linearRampToValueAtTime(cents,at+.23)
  const trem=ac.createOscillator(),depth=ac.createGain()
@@ -88,7 +93,7 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  osc.connect(gain);osc.start(at);osc.stop(at+dur+.02)
  }
 }
-function pitch(n){return (s.desert?220:293.665)*2**((patch.shift+scales[scale][(n%5+5)%5]+12*Math.floor(n/5))/12)}
+function pitch(n){return (s.garden==='sonora'?329.628:s.garden==='maple'?196:s.desert?220:293.665)*2**((patch.shift+scales[scale][(n%5+5)%5]+12*Math.floor(n/5))/12)}
 function chime(){if(!audible)return;[1,2.01,3.94].forEach((p,i)=>note('bell',pitch(5)*p,ac.currentTime+.01,3-i*.4,.28/(1+i)))}
 // Phrases share a contour for a few bars, then grow into a new one.
 const pick=a=>a[Math.floor(Math.random()*a.length)]
@@ -116,6 +121,15 @@ function grow(){
   else if(Math.random()<.68)root=pick([0,0,2,3,4,5].filter(n=>n!==root))
   let start=b*8
   if(!b||Math.random()<.79)phrase[start].push(['pond',root-10,3.4+Math.random()*1.6,.22+.08*swell])
+  if(s.garden==='sonora'){
+   // A syncopated bass answer with short, open voicings between the melody notes.
+   phrase[start+4].push(['pond',root-7,1.95,.19])
+   for(const off of pick([[1,4,7],[0,3,6],[1,3,6]])){
+    for(const n of [-4,-2,0])phrase[start+off].push(['strings',root+n,1.3,.044])
+   }
+  }else if(s.garden==='maple'){
+   for(let i=0;i<3;i++)phrase[start+i].push(['strings',root+[-5,-3,-1][i],3.75,.065-i*.009])
+  }
   if(bar>=nextBell){
    phrase[start+pick([0,2,5,6])].push(['bell',root+pick([2,3,5]),3.6,.09+.035*Math.random()])
    nextBell=bar+pick([3,4,5,7])
@@ -189,7 +203,7 @@ function sing(at,manual=false){
 // Long, overlapping voices. Retune by fading banks instead of bending a held chord.
 let bedKey='',bed=[],nextChord=0,chord=0
 function atmosphere(t){
- const key=[s.desert,scale,patch.shift,patch.detune].join('/')
+ const key=[s.garden,scale,patch.shift,patch.detune].join('/')
  const changed=key!==bedKey
  if(changed){bedKey=key;chord=0}
  for(const k of ['pad','drone']){
@@ -231,12 +245,19 @@ function schedule(at){
  if(cursor>=phrase.length)grow()
  for(let [k,n,d,v] of phrase[cursor++]){
  let t=at+.017*Math.random()
+ if(s.garden==='sonora'&&cursor%2===0)t+=.036
  if(k==='birds'){
  sing(t)
  }else if(k==='strings'){
  let f=pitch(n)
  note(k,f,t,d,v,'triangle')
- note(k,f*2.002,t,.5,v*(.13+.09*Math.sin(at*.14)))
+ if(s.garden==='sonora'&&!patch.strings){
+  note(k,f*2.003,t,.61,v*.24)
+  note(k,f*3.996,t,.23,v*.12)
+ }else if(s.garden==='maple'&&!patch.strings){
+  note(k,f*2.001,t+.02,1.3,v*.15)
+  note(k,f*.5,t,2.5,v*.21)
+ }else note(k,f*2.002,t,.5,v*(.13+.09*Math.sin(at*.14)))
  }else note(k,pitch(n),t,d,v)
  }
 }

@@ -99,3 +99,8 @@ button:disabled{opacity:.4;cursor:default}
 #about{color:var(--pink);margin-inline:5px;text-decoration:underline;text-underline-offset:4px}
 #guide{line-height:1.5;text-align:left}
 #guide strong{color:#fff3df}
+body[data-scene=maple] .land{background:linear-gradient(#abcac2,#f3d49c 48%,#b7715c 68%,#103b3c)}
+body[data-scene=maple] #stars{background:linear-gradient(#122339,#3a4857 45%,#984b42 68%,#103b3c)}
+body[data-scene=sonora] .land{background:linear-gradient(#79cdd2,#ffecaf 41%,#fc9c87 68%,#103b3c)}
+@media(max-width:460px){body:is([data-scene=maple],[data-scene=sonora]) #mix{font-size:0;gap:0}body[data-scene=maple] .caption b{font-size:18px}}
+@media(max-width:365px){body[data-scene=maple] .caption b{font-size:16px}.mojave .caption i{font-size:12px}}

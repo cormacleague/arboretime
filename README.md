@@ -6,15 +6,23 @@ A focus timer with a rotating pixel-art bonsai and a soundscape generated in you
 
 Tap the tree name ⇄ to switch gardens while your timer continues. Each garden remembers its mix and seasonal scales.
 
+## Ocotillo
+
+Bring monsoon rain to the butterfly-roof house to see scarlet flowers, green leaves, and pool ripples. The summer mix pairs electric keys with syncopated bass.
+
+## Japanese Maple
+
+Start in autumn beside a temple stream. Tap a paper lantern to toggle warm flickering light and bells. The maple plays slow arpeggios with soft, sustained chords.
+
 ## Joshua Tree
 
-Tap the sky to choose Dawn, Day, Dusk, Night, Cycle, or Focus. Cycle repeats every 12 minutes. In Pomodoro and Combined, Focus takes one interval from dawn to night and brings back dawn during the break. Open History → About for a short guide. Rotate the garden with headphones on to hear a coupe pass the café in stereo. Mix highway noise, synth steel, wind, rain, seasonal wildlife, and neon bells. Look for a roadrunner, jackrabbit, raven, or coyote as the seasons change.
+Tap the sky to choose Dawn, Day, Dusk, Night, Cycle, or Focus. Cycle repeats every 12 minutes. In Pomodoro and Combined, Focus takes one interval from dawn to night and brings back dawn during the break. Open History → About for a short guide. Rotate the garden with headphones on to hear a coupe pass the Googie station on Route 62 in stereo. Mix highway noise, synth steel, wind, rain, seasonal wildlife, and neon bells. Look for a roadrunner, jackrabbit, raven, or coyote as the seasons change.
 
 ## Sakura
 
 Drag the garden to orbit, pinch to zoom, or focus the garden and use the arrow and plus/minus keys. Tap the season to cycle through spring blossoms, summer fireflies, autumn leaves, and winter snowfall. Listen for the uguisu, frog, cricket, and winter bird.
 
-Tap the pavilion or café for slowly changing chords and the planter for a sustained drone. The bottom pair of pixel icons controls these layers independently in each garden. Both start off.
+Tap a building for slowly changing chords and the planter for a sustained drone. The bottom pair of pixel icons controls these layers independently in each garden.
 
 Sound starts muted. Use **Sounds** to mix the layers or **Gardener** to adjust tempo, tuning, effects, and instrument voices. Each season remembers its scale.
 
