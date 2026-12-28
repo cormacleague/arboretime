@@ -3,7 +3,7 @@ let state={mode:0,tasks:[{id:1,name:'Writing'},{id:2,name:'Reading'}],task:1,wor
 try{Object.assign(state,JSON.parse(localStorage.getItem(key))||{})}catch{}
 let s=state;Object.assign(patch,s.patch);s.patch=patch
 motion=s.motion;Object.assign(levels,s.levels);scale=s.scale||0
-const scaleNames=['Yo','In','Major pentatonic']
+const scaleNames=['Yo','In','Major pentatonic','Minor pentatonic']
 s.seasonScales??=[scale,1]
 s.seasonScales[2]??=2
 s.seasonScales[3]??=1
@@ -182,12 +182,12 @@ function quick(k){
  if(k==='birds'&&levels[k]&&audible)sing(ac.currentTime+.025,true)
 }
 function mixer(focus){
- openPanel('Garden sounds','<label>Scale<select id="scale"><option>Yo</option><option>In</option><option>Major pentatonic</option></select></label>'+Object.keys(names).map(k=>'<div class="voice">'+rowHTML(k,k)+'</div>').join('')+'<div class="row"><button id="listen" class="primary"></button><button id="call">Hear '+names.birds+'</button></div><p>Each season remembers its scale. Tap an illustration to toggle its layer. Sliders change volume and scenery.</p>')
+ openPanel('Garden sounds','<label>Scale<select id="scale"><option>Yo</option><option>In</option><option>Major pentatonic</option><option>Minor pentatonic</option></select></label>'+Object.keys(names).map(k=>'<div class="voice">'+rowHTML(k,k)+'</div>').join('')+'<div class="row"><button id="listen" class="primary"></button><button id="call">Hear '+names.birds+'</button></div><p>Each season remembers its scale. Tap an illustration to toggle its layer. Sliders change volume and scenery.</p>')
  $('scale').selectedIndex=scale;$('scale').onchange=()=>{scale=$('scale').selectedIndex;s.seasonScales[s.season]=scale;save();chime()}
  for(let k in names)bind(k,k)
  $("call").onclick=()=>{closePanel();callBird()};$('listen').onclick=toggleAudio;updateSound();icons();if(focus)$(focus).focus()
 }
-$('mix').onclick=()=>mixer();$('tree').onclick=()=>mixer('scale')
+$('mix').onclick=()=>mixer()
 Object.keys(sprites).forEach((k,i)=>{
  let b=document.createElement('button');b.id='btn'+k;b.title=names[k];b.setAttribute('aria-label',names[k]);b.onclick=()=>quick(k)
  b.innerHTML=artwork[k]=spriteSVG(sprites[k]);$(i<3?'left':'right').append(b)
@@ -249,9 +249,9 @@ function gardenerPanel(){
 $('keeper').onclick=gardenerPanel
 const seasons=['Spring','Autumn','Summer','Winter'],following=[2,3,1,0]
 function seasonView(){
- names.birds=['Uguisu','Cricket','Frog','Snow bird'][s.season]
+ names.birds=(s.desert?['Roadrunner','Raven','Jackrabbit','Coyote']:['Uguisu','Cricket','Frog','Snow bird'])[s.season]
  const creature=$('btnbirds')
- creature.innerHTML=artwork.birds=spriteSVG(creatures[s.season])
+ creature.innerHTML=artwork.birds=spriteSVG((s.desert?fauna:creatures)[s.season])
  creature.title=names.birds;creature.setAttribute('aria-label',names.birds)
  if(chosen==='birds')selectVoice('birds')
  s.autumn=s.season===1
@@ -264,4 +264,45 @@ function seasonView(){
  reframe()
 }
 $('season').onclick=()=>{s.season=following[s.season];seasonView();save();if(audible)sing(ac.currentTime+.04,true);notify(seasons[s.season]+' · '+scaleNames[scale])}
-seasonView()
+const fauna=[
+ ['       WW ','      yWWY','      yw  ','WW  yyy   ','  WWWyw   ','   yww    ','   y y    ','  y   yy  ','  yy      '],
+ ['    WWW   ','   WWb.W  ','   WWWWWY ',' WWWWbb   ','WbWWWb    ','WWWWW     ','WW y y    ','W  yy yy  ','          '],
+ ['    yw yw ','    yw yw ','    yy yy ','   yyy.yY ',' yyyyyww  ','yywwyyw   ','wyyyy y   ',' yyyyyyy  ','          '],
+ ['       y y','      yy.y','     yywwY','yyyyyyyw  ',' yyyyyy   ','yw y y y  ','w  y y yy ','   yy yy  ','          ']]
+const desertIcons={
+ strings:['    g    g',' g  G   gG',' G  y  GG ',' yy y yy  ','  yyy y   ','    yy    ','    y     ','    y     ','   yyy    '],
+ pond:['          ','   wwwww  ','  pb.bbp  ','pppppppppp','pwwppppwwY','pppppppppp',' .w.  .w. ','  .    .  ','          '],
+ bell:['    p     ',' p  p  p  ','  p Y p   ','   YYY    ','pppYwYppp ','   YYY    ','  p Y p   ',' p  p  p  ','    p     ']}
+const baseNames={...names},baseArt={...artwork}
+s.sky??='Dusk'
+const skies=['Dusk','Night','Day','Cycle']
+function gardenView(){
+ const d=!!s.desert
+ document.body.classList.toggle('mojave',d)
+ $('tree').innerHTML=d?'<b>Joshua Tree</b> <i>Yucca brevifolia</i>':'<b>Sakura</b> <i>Prunus serrulata</i>'
+ $('tree').title=d?'Switch to Sakura':'Switch to Joshua Tree'
+ $('tree').setAttribute('aria-label',(d?'Joshua Tree':'Sakura')+' · '+$('tree').title)
+ canvas.setAttribute('aria-label',(d?'Joshua Tree':'Sakura')+' miniature. Drag to orbit, pinch to zoom, or use arrow keys.')
+ $('sky').hidden=!d;$('sky').textContent=s.sky
+ Object.assign(names,baseNames,d?{strings:'Yucca · steel',pond:'Highway',bell:'Neon · bells'}:{})
+ for(let k in desertIcons){
+ let b=$('btn'+k);b.innerHTML=artwork[k]=d?spriteSVG(desertIcons[k]):baseArt[k]
+ b.title=names[k];b.setAttribute('aria-label',names[k])
+ }
+ tones.strings[0]=d?'Yucca':'Cherry';tones.pond[0]=d?'Road':'Koi';tones.bell[0]=d?'Neon':'Lantern'
+ tones.strings[1]=d?'Steel':'Pluck'
+ seasonView();selectVoice(chosen)
+}
+$('sky').onclick=()=>{s.sky=skies[(skies.indexOf(s.sky)+1)%4];$('sky').textContent=s.sky;reframe();save()}
+$('tree').onclick=()=>{
+ s[s.desert?'mojaveMix':'sakuraMix']={levels:{...levels},patch:{...patch},scales:[...s.seasonScales],remembered:{...remembered}}
+ s.desert=!s.desert
+ let mix=s[s.desert?'mojaveMix':'sakuraMix']||{levels:{strings:58,wind:25,pond:43,rain:0,birds:19,bell:33},patch:{...initial,tempo:69,space:26,echo:28,detune:7},scales:[2,3,2,3]}
+ Object.assign(levels,mix.levels);Object.assign(patch,mix.patch);Object.assign(remembered,mix.remembered||mix.levels)
+ for(let k of Object.keys(levels))if(!remembered[k])remembered[k]=35
+ s.seasonScales=mix.scales;undoPatch=null
+ gardenView();save();tune();phrase=[];cursor=0;remaining=0
+ if(ac){for(let k in levels)voices[k].gain.setTargetAtTime(levels[k]/100,ac.currentTime,.08);if(!s.desert)roadGain.gain.setTargetAtTime(0,ac.currentTime,.04)}
+ if(audible)sing(ac.currentTime+.04,true)
+}
+gardenView()

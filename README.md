@@ -4,7 +4,13 @@
 
 A focus timer with a rotating pixel-art bonsai and a soundscape generated in your browser.
 
-## Try Sakura
+Tap the tree name ⇄ to switch gardens while your timer continues. Each garden remembers its mix and seasonal scales.
+
+## Joshua Tree
+
+Tap Dusk to switch between night, day, and a cycling sky. Rotate the garden with headphones on to hear a coupe pass the café in stereo. Mix highway noise, synth steel, wind, rain, seasonal wildlife, and neon bells. Look for a roadrunner, jackrabbit, raven, or coyote as the seasons change.
+
+## Sakura
 
 Drag the garden to orbit, pinch to zoom, or focus the garden and use the arrow and plus/minus keys. Tap the season to cycle through spring blossoms, summer fireflies, autumn leaves, and winter snowfall. Listen for the uguisu, frog, cricket, and winter bird.
 

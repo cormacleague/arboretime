@@ -82,3 +82,16 @@ button:disabled{opacity:.4;cursor:default}
 .land.winter{background:linear-gradient(#d8edf8,#91b4cc 35%,#8094b8 60%,#3c6073 82%,#103b3c 99%)}
 .summer #season{color:#b8e990}.winter #season{color:#d6efff}
 .winter #season:before{content:"❄";background:none;transform:none;width:auto;height:auto;font-size:17px}
+#tree b:after{content:' ⇄';font:16px system-ui;color:#ffc1bd}
+#sky{position:absolute;right:4%;top:75px;z-index:1;border-radius:22px;font-size:13px;color:#fff1da;background:#2e2349ad;padding:0 15px;min-height:39px}
+#sky:before{content:'☼';font-size:19px}
+.mojave .land{background:linear-gradient(#89cec9,#ffdc94 40%,#ee8a64 68%,#103b3c 100%);--shade:.45}
+.mojave #stars{position:absolute;inset:0;opacity:var(--shade);background:radial-gradient(ellipse at 40% 62%,#9d5980,transparent 53%),linear-gradient(#181840,#443061 49%,#aa4b65 70%,#103b3c);pointer-events:none}
+.mojave #stars:before{content:'';position:absolute;inset:0 0 32%;background:radial-gradient(circle at 15px 20px,#fff9cc 1px,transparent 1.5px) 0 0/99px 109px,radial-gradient(circle at 40px 60px,#ffd8ca 1px,transparent 1.3px) 0 0/157px 85px;mask-image:linear-gradient(#000,transparent)}
+.mojave header{color:#fff6df;text-shadow:0 1px 4px #252135}.mojave header button{color:#fff6df;text-shadow:inherit}
+.mojave #sound{border-color:#fff6dfab}.mojave #season{color:#ffe2b0}
+.mojave .caption b{font-size:23px}
+.mojave{--pink:#ffb38d}
+@media(max-width:650px){#sky{top:54px;padding:0 10px;min-height:34px;gap:4px}.mojave .caption b{font-size:20px}.mojave #tree b:after{font-size:14px}.mojave .tools{gap:8px}}
+@media(max-width:370px){.mojave #mix{font-size:0;gap:0}.mojave .tools{gap:14px}}
+.mojave.brightSky header,.mojave.brightSky header button{color:#103b3c;text-shadow:none}.mojave.brightSky #sound{border-color:#103b3c88}

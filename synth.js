@@ -9,8 +9,15 @@ function tune(){
  delay.delayTime.setTargetAtTime(40/patch.tempo,ac.currentTime,.1)
 }
 let levels={strings:63,wind:32,rain:0,pond:34,birds:15,bell:26},scale=0
-const scales=[[0,2,5,7,9],[0,1,5,7,8],[0,2,4,7,9]],names={strings:'Cherry · plucks',wind:'Wind',rain:'Rain',pond:'Koi · bass',birds:'Uguisu',bell:'Lantern · bells'}
+const scales=[[0,2,5,7,9],[0,1,5,7,8],[0,2,4,7,9],[0,3,5,7,10]],names={strings:'Cherry · plucks',wind:'Wind',rain:'Rain',pond:'Koi · bass',birds:'Uguisu',bell:'Lantern · bells'}
 let ac,master,voices={},audible=false,beat=0
+let roadGain,roadFilter,roadPan
+function roadAudio(x,z,along){
+ const t=ac.currentTime,pass=Math.max(0,1-(along/80)**2)**2
+ roadGain.gain.setTargetAtTime(pass*.52*levels.pond/100,t,.06)
+ roadFilter.frequency.setTargetAtTime(310+pass*1140+z*3,t,.08)
+ if(roadPan)roadPan.pan.setTargetAtTime(Math.max(-1,Math.min(1,x/59)),t,.045)
+}
 function initAudio(){
  ac=new AudioContext()
  master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
@@ -30,6 +37,13 @@ function initAudio(){
  }
  window.panGarden();const noise=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),samples=noise.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+ const rolling=ac.createBufferSource()
+ rolling.buffer=noise;rolling.loop=true;rolling.playbackRate.value=.74
+ roadFilter=ac.createBiquadFilter();roadFilter.type='bandpass';roadFilter.Q.value=.8
+ roadGain=ac.createGain();roadGain.gain.value=0
+ rolling.connect(roadFilter).connect(roadGain)
+ if(ac.createStereoPanner){roadPan=ac.createStereoPanner();roadGain.connect(roadPan).connect(master)}else roadGain.connect(master)
+ rolling.start()
  for(let key of ['rain','wind']){
  let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),lfo=ac.createOscillator(),mod=ac.createGain(),amplitude=ac.createGain()
  src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=key==='rain'?3900:490;filter.Q.value=.64
@@ -64,11 +78,17 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  drift.connect(depth).connect(osc.detune);drift.start(at);drift.stop(at+dur+.02)
  }
  osc.frequency.setValueAtTime(hz,at);osc.detune.value=cents
+ if(s.desert&&k==='strings'&&!preset){
+ osc.detune.setValueAtTime(cents-45,at);osc.detune.linearRampToValueAtTime(cents-3,at+.12)
+ osc.detune.linearRampToValueAtTime(cents,at+.23)
+ const trem=ac.createOscillator(),depth=ac.createGain()
+ trem.frequency.value=4.4;depth.gain.value=5;trem.connect(depth).connect(osc.detune);trem.start(at);trem.stop(at+dur)
+ }
  if(end)osc.frequency.exponentialRampToValueAtTime(end,at+dur*.62)
  osc.connect(gain);osc.start(at);osc.stop(at+dur+.02)
  }
 }
-function pitch(n){return 293.665*2**((patch.shift+scales[scale][(n%5+5)%5]+12*Math.floor(n/5))/12)}
+function pitch(n){return (s.desert?220:293.665)*2**((patch.shift+scales[scale][(n%5+5)%5]+12*Math.floor(n/5))/12)}
 function chime(){if(!audible)return;[1,2.01,3.94].forEach((p,i)=>note('bell',pitch(5)*p,ac.currentTime+.01,3-i*.4,.28/(1+i)))}
 // Phrases share a contour for a few bars, then grow into a new one.
 const pick=a=>a[Math.floor(Math.random()*a.length)]
@@ -135,6 +155,13 @@ function sing(at,manual=false){
  g.gain.exponentialRampToValueAtTime(volume*.78,start+d*.76)
  g.gain.linearRampToValueAtTime(0,start+d)
  o.connect(g).connect(voices.birds);o.start(start);o.stop(start+d+.005)
+ }
+ if(s.desert){
+ if(s.season===0)for(let j=0;j<5;j++)whistle(j*.27,.215,[580-j*42,605-j*42,552-j*42],.12)
+ if(s.season===1)for(let j=0;j<2;j++)for(let i=1;i<6;i++)whistle(j*.7,.37,[230*i,280*i,210*i,175*i],.10/i)
+ if(s.season===2)for(let j=0;j<3;j++)whistle(j*.33,.125,[122,72,47],.42)
+ if(s.season===3){whistle(0,1.64,[360,580,690,705,680,690,630,440],.113);whistle(.02,1.56,[720,1160,1380,1410,1360,1380,1260,880],.023)}
+ return
  }
  if(s.season===2){
  for(let j=0;j<3;j++)for(let i=0;i<6;i++){

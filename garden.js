@@ -158,6 +158,7 @@ for(let i=0;i<1750;i++){
  let x=cloud[a]+rand()*6-3,y=cloud[a+1]+rand()*5-1,z=cloud[a+2]+rand()*6-3
  dot(x,y,z,rand()<.5?'ffe1ce':'fc8daa')
  }}
+function bake(){
 let data=new Float32Array(cloud),colors=new Uint32Array(cloud.length/5)
 for(let i=0;i<cloud.length;i+=5){colors[i/5]=cloud[i+3]}cloud=null
 // Snow settles on the highest solid surface in each column.
@@ -165,6 +166,19 @@ const caps=new Float32Array(201*201).fill(-100)
 const column=i=>(100+Math.round(data[i]))*201+100+Math.round(data[i+2])
 for(let i=0;i<data.length;i+=5)if(data[i+4]!==7){
  let q=column(i);caps[q]=Math.max(caps[q],data[i+1])
+}
+return {data,colors,caps,column}
+}
+const sakura=bake()
+let desert
+function scene(){
+ if(!s.desert)return sakura
+ if(!desert){
+ cloud=[];layer=0
+ mojave({dot,ball,box,limb,rand,set:n=>layer=n})
+ desert=bake()
+ }
+ return desert
 }
 let yaw=-.25,tilt=.37,zoom=1,w,h,im,buf,dep,ids,cache,baseDepth,dirty=true,L,C,S,V,U,mid,prev=-1
 function size(){let f=Math.min(1,490/canvas.clientHeight);w=canvas.width=Math.round(canvas.clientWidth*f);h=canvas.height=Math.round(canvas.clientHeight*f);im=ctx.createImageData(w,h);buf=new Uint32Array(im.data.buffer);dep=new Float32Array(w*h);ids=new Uint8Array(w*h);dirty=true}
@@ -176,6 +190,7 @@ function pixel(x,y,z,color,id,r){
 }
 let baseIds
 function render(){
+ const {data,colors,caps,column}=scene()
  canvas.parentNode.style.setProperty('--rain',levels.rain*.009)
  C=cos(yaw);S=sin(yaw);V=sin(tilt);U=cos(tilt)
  let low=999,high=-999
@@ -200,9 +215,19 @@ function render(){
  else if(!f)c=tint('699463',.5+g/300)
  else c=0xff000000|((c&255)<<0)|(Math.min(255,Math.round(g*(.66+.55*f)))<<8)|(Math.min(255,Math.round(((c>>16)&255)*(.76+.38*f)))<<16)
  }
- if(s.autumn&&id===1&&data[i+1]>0&&((c>>8)&255)>(c&255)&&((c>>8)&255)>(c>>16&255)*1.16){
+ if(!s.desert&&s.autumn&&id===1&&data[i+1]>0&&((c>>8)&255)>(c&255)&&((c>>8)&255)>(c>>16&255)*1.16){
  let green=c>>8&255
  c=tint('b39e47',green/162)
+ }
+ if(s.desert){
+ let red=c&255,g=c>>8&255,b=c>>16&255
+ if(id===2&&levels.bell&&red>180){
+ let light=levels.bell/100
+ red=255;g=Math.min(255,g+light*71);b=Math.min(255,b+light*38)
+ }else{
+ red*=1-night*.59;g*=1-night*.53;b=b*(1-night*.32)+night*25
+ }
+ c=0xff000000|red|g<<8|b<<16
  }
  if(s.season===3&&data[i+1]>=2&&data[i+1]>=caps[column(i)]-.32){
  c=tint('e9f5ff',.93-.065*data[i]/88+.042*sin(data[i+2]*.6))
@@ -211,7 +236,7 @@ function render(){
  if(id===2&&(c&255)>145&&!levels.bell)c=tint('626572')
  pixel(data[i],data[i+1],data[i+2],c,id,r)
  }
- if(s.autumn)for(let i=0;i<140;i++){
+ if(!s.desert&&s.autumn)for(let i=0;i<140;i++){
  let x=-32+37*sin(i*7.72),z=19+42*sin(i*12.12)
  if(!pond(x,z))pixel(x,5,z,tint(['ffae39','d94d20','ffd065'][i%3]),3,1)
  }
@@ -220,16 +245,44 @@ function render(){
  if(ac)panGarden()
 }
 function panGarden(){
- for(let [key,x,z] of [['pond',18,24],['bell',57,7],['strings',-30,0]])if(pans[key])pans[key].pan.setTargetAtTime((x*C-z*S)/70,ac.currentTime,.07)
+ for(let [key,x,z] of s.desert?[['pond',0,0],['bell',42,15],['strings',-28,1]]:[['pond',18,24],['bell',57,7],['strings',-30,0]])if(pans[key])pans[key].pan.setTargetAtTime((x*C-z*S)/70,ac.currentTime,.07)
 }
 window.panGarden=panGarden
+let night=0
 function frame(ms){
  requestAnimationFrame(frame)
  if(!dirty&&(!motion||ms-prev<52))return
+ if(s.desert){
+ let shade=s.sky==='Cycle'&&motion?Math.round(32*(1+sin(ms/114592)))/64:({Day:0,Dusk:.45,Night:1}[s.sky]??.45)
+ if(shade!==night||dirty){
+ night=shade;dirty=true;document.body.classList.toggle('brightSky',night<.38)
+ canvas.parentNode.style.setProperty('--shade',night)
+ }}
  prev=ms;if(dirty)render();else{buf.set(cache);dep.set(baseDepth);ids.set(baseIds)}
  let t=motion?ms/1000:0
  const wind=levels.wind/100,rain=levels.rain/100,bloom=levels.strings/100,fish=levels.pond/100,birds=levels.birds/100,light=levels.bell/100
- for(let i=0;i<fish*7;i++){
+ if(s.desert){
+ const a=t/10%1,dx=a*186-93,carX=motion?dx:11,carZ=roadZ(carX)
+ if(ac&&audible)roadAudio(carX*C-carZ*S,carX*S+carZ*C,motion?carX:93)
+ if(fish&&Math.abs(carX)<88){
+ // A two-tone coupe tangent to the bend in the road.
+ let m=.343*cos(carX*.049)
+ function body(x,y,z,X,Y,Z,c){
+ for(let u=x;u<x+X;u++)for(let v=y;v<y+Y;v++)for(let f=z;f<z+Z;f++){
+ let px=carX+u-f*m
+ if(Math.abs(px)<80)pixel(px,v,carZ+f+u*m,tint(c,f===z?.8:1),4,Math.max(1,Math.floor(L*.68)))
+ }}
+ body(-10,4,-4,21,4,9,'fa4e54');body(-6,8,-3,11,3,7,'185569');body(-6,11,-3,11,1,7,'fff3c4')
+ for(let d of [-1,1]){
+ body(-9,5,d*4,19,1,1,'ffe7c4');body(10,6,d*3,1,2,2,'fffbb4')
+ for(let u of [-6,6]){body(u-2,3,d*5,5,4,1,'33293e');body(u-1,4,d*5,3,2,1,'e7d7c0')}
+ }
+ }
+ if(s.season===0||s.season===2)for(let i=0;i<bloom*80;i++){
+ let x=-44+26*sin(i*19),z=15+12*cos(i*11)
+ if(z<roadZ(x)-10)pixel(x,4+sin(i*3),z,tint(i%2?'ffdb54':'fa5783'),3,2)
+ }
+ }else for(let i=0;i<fish*7;i++){
  let a=t*(.24+.35*fish)+i*2.38,x=16+(20+i)*cos(a),z=19+(9+i)*sin(a)
  for(let j=-5;j<4;j++)pixel(x-j*sin(a),2,z+j*cos(a)*.6,tint(j===0||j===-3?'fff6d4':i%2?'ffac31':'ff5736'),4,j<-2?1:2)
  for(let j=0;j<9;j++)pixel(x+(7+sin(t*3))*cos(a+j*.3),1,z+4*sin(a+j*.3),tint('aff4da'),4,0)
@@ -241,6 +294,8 @@ function frame(ms){
  let y=117-143*v
  if(y>1)pixel(x,y,z,tint(i%2?'ffffff':'d3efff'),5,i%4?1:0)
  }
+ }else if(s.desert){
+ if(s.season===1)for(let i=0;i<7;i++)pixel(68*sin(t*.18+i),5,18+cos(i)*5,tint("bd6a39"),6,2)
  }else if(s.season===2){
  for(let i=0;i<14+light*48;i++){
  let a=t*.28+i*3.7
@@ -267,7 +322,16 @@ function frame(ms){
  let [a,b]=project(x,y,z)
  return a>=0&&a<w&&b>=0&&b<h&&dep[b*w+a]<=y*V+(x*S+z*C)*U+3
  }
- if(light&&visible(57,21,7)){
+ if(s.desert&&light&&visible(42,59,15)){
+ const [x,y]=project(42,59,15),r=L*(15+15*light)
+ const glow=ctx.createRadialGradient(x,y,0,x,y,r)
+ glow.addColorStop(0,'rgba(255,244,152,'+(.42+night*.38)+')');glow.addColorStop(.52,'rgba(255,56,104,'+(.15+night*.21)+')');glow.addColorStop(1,'#ff679900')
+ ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r)
+ if(s.season===3)for(let j=0;j<12;j++){
+ let [a,b]=project(9+j*4,24+Math.abs(j*4-13)*.29,8)
+ ctx.fillStyle=j%2?'#ff7083':'#fffabc';ctx.fillRect(a,b,4,4)
+ }
+ }else if(!s.desert&&light&&visible(57,21,7)){
  let [x,y]=project(57,21,7),r=(13+29*light+2*sin(t*2))*L
  let glow=ctx.createRadialGradient(x,y,0,x,y,r)
  glow.addColorStop(0,'rgba(255,248,166,'+(.52+light*.47)+')');glow.addColorStop(.43,'rgba(255,175,60,'+(.18+light*.36)+')');glow.addColorStop(1,'#ff942800')
@@ -283,6 +347,10 @@ function frame(ms){
  let loc=[59*cos(a),68+8*sin(3*a)+3*sin(t*1.3),52*sin(a)]
  if(s.season===2)loc=[46,10,39]
  if(s.season===1)loc=[-8,10,56]
+ if(s.desert&&s.season!==1){
+ loc=[-13+17*sin(t*.39),9+Math.max(0,sin(t*4))*(s.season===2?4:1),16]
+ dir=cos(t*.39)>0?1:-1
+ }
  let [x,y]=project(...loc)
  let u=Math.max(2,Math.round(L*1.25))
  if(pans.birds&&audible)pans.birds.pan.setTargetAtTime(Math.max(-.88,Math.min(.88,(x-w/2)/(L*73))),ac.currentTime,.04)
@@ -290,9 +358,9 @@ function frame(ms){
  function ink(i,j,width,height,color){
  ctx.fillStyle=color;ctx.fillRect(x+(dir>0?i:-i-width)*u,y+j*u,width*u,height*u)
  }
- if(s.season===2||s.season===1){
+ if(s.desert?s.season!==1:s.season===2||s.season===1){
  dir=1
- const glyph=creatures[s.season],palette={y:'#583b23',Y:'#e69d44',g:'#a5d659',G:'#23573f',w:'#fff4ca','.':'#232c29'}
+ const glyph=(s.desert?fauna:creatures)[s.season],palette={b:"#7285a5",W:"#373243",y:'#583b23',Y:'#e69d44',g:'#a5d659',G:'#23573f',w:'#fff4ca','.':'#232c29'}
  if(singing)y-=Math.round(2*u*Math.abs(sin(age*13)))
  for(let j=0;j<glyph.length;j++)for(let i=0;i<glyph[j].length;i++){
  const c=palette[glyph[j][i]]
@@ -333,7 +401,7 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=e=>{fingers.delete(e.pointerId);moved=true}
 canvas.onpointerup=e=>{
  fingers.delete(e.pointerId)
- if(!moved){let r=canvas.getBoundingClientRect(),id=ids[Math.floor((e.clientX-r.left)*w/r.width)+w*Math.floor((e.clientY-r.top)*h/r.height)];if(id===7)callBird();else if(id&&id<=6&&!(V<0&&id===1))quick(['','pond','bell','strings','pond','rain','wind','birds'][id])}
+ if(!moved){let r=canvas.getBoundingClientRect(),id=ids[Math.floor((e.clientX-r.left)*w/r.width)+w*Math.floor((e.clientY-r.top)*h/r.height)];if(id===7)callBird();else if(s.desert&&id===1)return;else if(id&&id<=6&&!(V<0&&id===1))quick(['','pond','bell','strings','pond','rain','wind','birds'][id])}
 }
 canvas.onkeydown=e=>{let d={ArrowLeft:[.15,0],ArrowRight:[-.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12],'+':[0,0,1.1],'-':[0,0,.9]}[e.key];if(d){e.preventDefault();change(...d)}}
 window.reframe=()=>dirty=true
