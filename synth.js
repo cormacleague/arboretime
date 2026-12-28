@@ -11,6 +11,10 @@ function tune(){
 let levels={strings:63,wind:32,rain:0,pond:34,birds:15,bell:26,pad:0,drone:0},scale=0
 const scales=[[0,2,5,7,9],[0,1,5,7,8],[0,2,4,7,9],[0,3,5,7,10]],names={strings:'Cherry · plucks',wind:'Wind',rain:'Rain',pond:'Koi · bass',birds:'Uguisu',bell:'Lantern · bells',pad:'Pavilion · pad',drone:'Pot · drone'}
 let ac,master,voices={},audible=false,beat=0
+let surfGain
+function coastSound(){
+ if(surfGain)surfGain.gain.setTargetAtTime(s.garden==='torrey'?.22:0,ac.currentTime,.4)
+}
 let roadGain,roadFilter,roadPan
 function roadAudio(x,z,along){
  const t=ac.currentTime,pass=Math.max(0,1-(along/80)**2)**2
@@ -44,6 +48,13 @@ function initAudio(){
  rolling.connect(roadFilter).connect(roadGain)
  if(ac.createStereoPanner){roadPan=ac.createStereoPanner();roadGain.connect(roadPan).connect(master)}else roadGain.connect(master)
  rolling.start()
+ const surf=ac.createBufferSource(),filter=ac.createBiquadFilter(),wave=ac.createOscillator(),depth=ac.createGain(),swell=ac.createGain()
+ surf.buffer=noise;surf.loop=true;surf.playbackRate.value=.63
+ filter.type='lowpass';filter.frequency.value=1480
+ surfGain=ac.createGain();surfGain.gain.value=0;coastSound()
+ swell.gain.value=.55;wave.frequency.value=.092;depth.gain.value=.38
+ wave.connect(depth).connect(swell.gain);surf.connect(filter).connect(swell).connect(surfGain).connect(voices.pond)
+ wave.start();surf.start()
  for(let key of ['rain','wind']){
  let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),lfo=ac.createOscillator(),mod=ac.createGain(),amplitude=ac.createGain()
  src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=key==='rain'?3900:490;filter.Q.value=.64
@@ -66,6 +77,8 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  if(k==='bell'&&preset===1){type='triangle';dur*=.3}
  if(k==='bell'&&preset===2){type='sine';attack=.09;dur*=1.4;hz*=1.5}
  if(!preset&&k==='strings'){
+  if(s.garden==='redwood'){attack=.34;type='triangle';dur=dur*1.65+.5;amp*=.73}
+  if(s.garden==='torrey'){attack=.012;type='triangle';dur*=1.18}
   if(s.garden==='maple'){attack=.078;type='sine';dur*=1.45}
   if(s.garden==='sonora'){attack=.009;type='sine';dur*=.79}
  }
@@ -93,7 +106,7 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  osc.connect(gain);osc.start(at);osc.stop(at+dur+.02)
  }
 }
-function pitch(n){return (s.garden==='sonora'?329.628:s.garden==='maple'?196:s.desert?220:293.665)*2**((patch.shift+scales[scale][(n%5+5)%5]+12*Math.floor(n/5))/12)}
+function pitch(n){return (s.garden==='redwood'?164.814:s.garden==='torrey'?246.942:s.garden==='sonora'?329.628:s.garden==='maple'?196:s.desert?220:293.665)*2**((patch.shift+scales[scale][(n%5+5)%5]+12*Math.floor(n/5))/12)}
 function chime(){if(!audible)return;[1,2.01,3.94].forEach((p,i)=>note('bell',pitch(5)*p,ac.currentTime+.01,3-i*.4,.28/(1+i)))}
 // Phrases share a contour for a few bars, then grow into a new one.
 const pick=a=>a[Math.floor(Math.random()*a.length)]
@@ -121,7 +134,12 @@ function grow(){
   else if(Math.random()<.68)root=pick([0,0,2,3,4,5].filter(n=>n!==root))
   let start=b*8
   if(!b||Math.random()<.79)phrase[start].push(['pond',root-10,3.4+Math.random()*1.6,.22+.08*swell])
-  if(s.garden==='sonora'){
+  if(s.garden==='torrey'){
+   for(const k of [0,2,5,7])phrase[start+k].push(['strings',root+({0:-5,2:-2,5:0,7:-1})[k],2.8,.076])
+  }else if(s.garden==='redwood'){
+   phrase[start].push(['strings',root-4,5,.12])
+   if(b%2)phrase[start+3].push(['bell',root+3,4,.059])
+  }else if(s.garden==='sonora'){
    // A syncopated bass answer with short, open voicings between the melody notes.
    phrase[start+4].push(['pond',root-7,1.95,.19])
    for(const off of pick([[1,4,7],[0,3,6],[1,3,6]])){
@@ -169,6 +187,15 @@ function sing(at,manual=false){
  g.gain.exponentialRampToValueAtTime(volume*.78,start+d*.76)
  g.gain.linearRampToValueAtTime(0,start+d)
  o.connect(g).connect(voices.birds);o.start(start);o.stop(start+d+.005)
+ }
+ if(s.garden==='torrey'){
+  for(const i of [0,.32])whistle(i,.21,[570,1040,820,510,350],.083)
+  return
+ }
+ if(s.garden==='redwood'){
+  // Stylized drops on the forest floor.
+  for(const i of [0,.41,.68])whistle(i,.14,[430,850,935,970],.07)
+  return
  }
  if(s.desert){
  if(s.season===0)for(let j=0;j<5;j++)whistle(j*.27,.215,[580-j*42,605-j*42,552-j*42],.12)
@@ -242,6 +269,12 @@ function atmosphere(t){
  }
 }
 function schedule(at){
+ if(s.garden==='redwood'&&levels.bell){
+  for(let j=0;j<5;j++)if(Math.random()<.44){
+   const hz=320+Math.random()*1100
+   note('bell',hz,at+Math.random()*.44,.071,.026,'triangle',hz*.18)
+  }
+ }
  if(cursor>=phrase.length)grow()
  for(let [k,n,d,v] of phrase[cursor++]){
  let t=at+.017*Math.random()
@@ -251,7 +284,13 @@ function schedule(at){
  }else if(k==='strings'){
  let f=pitch(n)
  note(k,f,t,d,v,'triangle')
- if(s.garden==='sonora'&&!patch.strings){
+ if(s.garden==='redwood'&&!patch.strings){
+  note(k,f*.5,t,3.9,v*.41)
+  note(k,f*2.002,t+.09,2.4,v*.09)
+ }else if(s.garden==='torrey'&&!patch.strings){
+  note(k,f*2.001,t,.96,v*.29)
+  note(k,f*3,t,.36,v*.11)
+ }else if(s.garden==='sonora'&&!patch.strings){
   note(k,f*2.003,t,.61,v*.24)
   note(k,f*3.996,t,.23,v*.12)
  }else if(s.garden==='maple'&&!patch.strings){

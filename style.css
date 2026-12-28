@@ -104,3 +104,25 @@ body[data-scene=maple] #stars{background:linear-gradient(#122339,#3a4857 45%,#98
 body[data-scene=sonora] .land{background:linear-gradient(#79cdd2,#ffecaf 41%,#fc9c87 68%,#103b3c)}
 @media(max-width:460px){body:is([data-scene=maple],[data-scene=sonora]) #mix{font-size:0;gap:0}body[data-scene=maple] .caption b{font-size:18px}}
 @media(max-width:365px){body[data-scene=maple] .caption b{font-size:16px}.mojave .caption i{font-size:12px}}
+body[data-scene=torrey] .land{background:linear-gradient(#8bc6e6,#ffe0b2 49%,#438999 68%,#103b3c)}
+body[data-scene=redwood] .land{background:linear-gradient(#c0dcca,#9fb4a2 37%,#577e68 63%,#103b3c)}
+body[data-scene=redwood] #stars{background:linear-gradient(#111c32,#2f4544 44%,#194142 68%,#103b3c)}
+#tree b:after{content:' ⌄'}
+#panel:has(#orchard){width:min(710px,96vw);padding:12px 16px 18px;max-height:92svh;overscroll-behavior:contain}
+#panel:has(#orchard)>.row{position:sticky;top:-12px;background:#143f40;z-index:2;margin:0;padding:5px 0}
+#orchard{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#orchard button{display:flex;flex-direction:column;position:relative;gap:2px;min-width:0;border-radius:15px;padding:7px 2px 11px;background:linear-gradient(var(--sky),var(--haze) 45%,#0e3437 79%);box-shadow:inset 0 0 0 1px #ffffff24}
+#orchard img{width:94%;max-height:23svh;object-fit:contain;image-rendering:pixelated;aspect-ratio:1.24}
+#orchard strong{font:normal clamp(17px,4vw,22px) Georgia,serif}
+#orchard i{font:italic clamp(11px,2.8vw,14px) Georgia,serif;color:#d4e5d9}
+#orchard [aria-pressed=true]{outline:2px solid #ffcb94;outline-offset:1px}
+#orchard [aria-pressed=true]:before{content:'✓';position:absolute;top:6px;right:6px;border-radius:50%;background:#123637;color:#ffddac;width:22px;line-height:22px}
+[data-choice=torrey]{--sky:#93cfea;--haze:#ffd59c}
+[data-choice=redwood]{--sky:#adc4b3;--haze:#728b82}
+[data-choice=mojave]{--sky:#da8d98;--haze:#f9c090}
+[data-choice=sonora]{--sky:#6dcaca;--haze:#ffe0a3}
+[data-choice=sakura]{--sky:#b5dcdb;--haze:#ffe7d1}
+[data-choice=maple]{--sky:#b18c9d;--haze:#ffb578}
+@media(max-width:600px){#orchard{grid-template-columns:repeat(2,1fr);gap:10px}#panel:has(#orchard){padding-inline:12px}}
+@media(max-width:450px){body:is([data-scene=torrey],[data-scene=redwood]) #mix{font-size:0;gap:0}}
+@media(prefers-reduced-motion:no-preference){#orchard{animation:arrive .22s ease-out}@keyframes arrive{from{opacity:.3;transform:scale(1.07)}}}

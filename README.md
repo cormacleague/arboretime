@@ -4,7 +4,11 @@
 
 A focus timer with a rotating pixel-art bonsai and a soundscape generated in your browser.
 
-Tap the tree name ⇄ to switch gardens while your timer continues. Each garden remembers its mix and seasonal scales.
+Tap the tree name and select one of six illustrated gardens while your timer continues. Each garden remembers its mix and seasonal scales.
+
+## Torrey Pine and Redwood
+
+Visit the green-roofed Santa Rosa Island ranch for surf and plucked strings, or settle into the redwood lodge with low bowed tones and a crackling hearth. Choose Winter for Christmas lights on the trees and buildings. Tap a lit window to toggle them. Each garden saves its season.
 
 ## Ocotillo
 

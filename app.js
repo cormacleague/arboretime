@@ -111,7 +111,7 @@ $('settings').onclick=()=>{
  s.auto=$('auto').checked;motion=s.motion=$("move").checked;reframe();closePanel();refresh()}
 }
 $('historyBtn').onclick=()=>{
- openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><div class="row"><button class="primary" id="export">Export CSV</button><button id="about" aria-expanded="false" aria-controls="guide">About</button></div><section id="guide" hidden><h3>Arboretime · 木の刻</h3><p>Arboretime pairs a focus clock with a miniature garden. Drag to turn the garden, tap the tree name to switch landscapes, or change the season to hear different wildlife.</p><p>Turn on <strong>Sound</strong> to hear music generated as you work. Tap a building for chords or the pot for a low drone. Mix the layers in <strong>Sounds</strong> and shape the instruments in <strong>Gardener</strong>.</p><p><strong>Pomodoro</strong> alternates focus and breaks. <strong>Chess Plus</strong> counts time on one task at a time. <strong>Combined</strong> lets you switch tasks within a Pomodoro.</p><p>Turn on rain in Ocotillo to bring out its scarlet flowers. In Japanese Maple, tap a lantern to light the path. In all gardens except Sakura, tap the sky button to pick a time of day. <strong>Cycle</strong> repeats every 12 minutes with motion on. <strong>Focus</strong> follows each timed focus interval from dawn to night. Pause the clock to hold the sky. Breaks bring back dawn. Chess Plus uses Cycle instead.</p></section>')
+ openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><div class="row"><button class="primary" id="export">Export CSV</button><button id="about" aria-expanded="false" aria-controls="guide">About</button></div><section id="guide" hidden><h3>Arboretime · 木の刻</h3><p>Arboretime pairs a focus clock with a miniature garden. Drag to turn the garden, tap the tree name to switch landscapes, or change the season to hear different wildlife.</p><p>Turn on <strong>Sound</strong> to hear music generated as you work. Tap a building for chords or the pot for a low drone. Mix the layers in <strong>Sounds</strong> and shape the instruments in <strong>Gardener</strong>.</p><p><strong>Pomodoro</strong> alternates focus and breaks. <strong>Chess Plus</strong> counts time on one task at a time. <strong>Combined</strong> lets you switch tasks within a Pomodoro.</p><p>Choose Winter in Torrey Pine or Redwood and tap a window to switch the Christmas lights on or off. Turn on rain in Ocotillo to bring out its scarlet flowers. In Japanese Maple, tap a lantern to light the path. In all gardens except Sakura, tap the sky button to pick a time of day. <strong>Cycle</strong> repeats every 12 minutes with motion on. <strong>Focus</strong> follows each timed focus interval from dawn to night. Pause the clock to hold the sky. Breaks bring back dawn. Chess Plus uses Cycle instead.</p></section>')
  $('about').onclick=()=>{
   const guide=$('guide')
   guide.hidden=!guide.hidden
@@ -254,11 +254,15 @@ function gardenerPanel(){
  $('listen').onclick=toggleAudio;updateSound();showPatch()
 }
 $('keeper').onclick=gardenerPanel
+const wildlife={
+ torrey:['     y  y ','     YbbY ','     b.b.W','b  bbbwww ',' bbbbYYw  ','  bYYww   ','  y  y    ','  .  .    ','          '],
+ redwood:['          ','       . .','       Y Y','      YYY ','  YYYYYYY ',' YYYyYYYY ','wwwwwwwwww','          ','          ']
+}
 const seasons=['Spring','Autumn','Summer','Winter'],following=[2,3,1,0]
 function seasonView(){
- names.birds=(s.desert?['Roadrunner','Raven','Jackrabbit','Coyote']:['Uguisu','Cricket','Frog','Snow bird'])[s.season]
+ names.birds=isCoast()?(s.garden==='torrey'?'Island fox':'Slug · drops'):(s.desert?['Roadrunner','Raven','Jackrabbit','Coyote']:['Uguisu','Cricket','Frog','Snow bird'])[s.season]
  const creature=$('btnbirds')
- creature.innerHTML=artwork.birds=spriteSVG((s.desert?fauna:creatures)[s.season])
+ creature.innerHTML=artwork.birds=spriteSVG(isCoast()?wildlife[s.garden]:(s.desert?fauna:creatures)[s.season])
  creature.title=names.birds;creature.setAttribute('aria-label',names.birds)
  if(chosen==='birds')selectVoice('birds')
  s.autumn=s.season===1
@@ -292,25 +296,32 @@ function skyLabel(){
  $('sky').title='Change sky · '+label
 }
 const gardens={
+ torrey:['Torrey Pine','Pinus torreyana',{strings:'Pine · guitar',pond:'Pacific · bass',bell:'Ranch · lights',pad:'Ranch · pad',drone:'Tide · drone'},['Pine','Pacific','Windows','Guitar']],
+ redwood:['Redwood','Sequoia sempervirens',{strings:'Redwood · cello',pond:'Creek · bass',bell:'Hearth · lights',pad:'Lodge · pad',drone:'Grove · drone'},['Redwood','Creek','Hearth','Cello']],
  sakura:['Sakura','Prunus serrulata',{},['Cherry','Koi','Lantern','Pluck']],
  mojave:['Joshua Tree','Yucca brevifolia',{strings:'Yucca · steel',pond:'Highway',bell:'Neon · bells',pad:'Station · pad',drone:'Bowl · drone'},['Yucca','Road','Neon','Steel']],
  sonora:['Ocotillo','Fouquieria splendens',{strings:'Ocotillo · keys',pond:'Pool · bass',bell:'Pendant · bells',pad:'House · pad',drone:'Clay · drone'},['Ocotillo','Pool','Pendants','Tines']],
  maple:['Japanese Maple','Acer palmatum',{strings:'Maple · felt',pond:'Stream · bass',bell:'Lanterns · bells',pad:'Temple · pad',drone:'Jade · drone'},['Maple','Stream','Lanterns','Felt']]
 }
+const cabinArt=['    gg    ','   gGGg   ','  gGggGg  ',' gGgwwgGg ','gGGGGGGGGg',' wwYYYYww ',' wwYwwYww ',' wwwyywww ','yyyyyyyyyy']
+const windowArt=['yyyyyyyyyy','yYYYyyYYYy','yYwwyywwYy','yYYYyyYYYy','yyyyyyyyyy','yYYYyyYYYy','yYYYyyYYYy','yYYYyyYYYy','yyyyyyyyyy']
 const gardenIcons={
+ torrey:{strings:['      gggg',' ggg GGGG ','GGGGGyy   ','  yy y gg ','    yyy   ','   yy     ','   y      ','   yy     ','  yyyy    '],pad:cabinArt,bell:windowArt,pond:['          ','     ww   ','   wwbww  ','  wbbb w  ',' wbbb     ','wbbbb   ww','bbbbwwwwbb','wwbbbbbbbb','bbwwbbwwbb']},
+ redwood:{strings:['    g     ','   ggg    ','  GgggG   ','   Ggg    ','  ggggG   ',' GGgggGG  ','GGGGGGGGG ','   yy     ','  yyyy    '],pad:cabinArt.map(r=>r.replaceAll('w','y')),bell:windowArt},
  mojave:{...desertIcons,pad:['        pp','    ppppYY','ppppYYYY  ','YYYY y    ','  y  y pp ',' pp  y ww ',' ww  y pp ',' pp  y pp ','YYYYYYYYYY']},
  sonora:{pad:desertIcons.pad,drone:desertIcons.drone,strings:['    p    p','p   P  p P','P p g  G G','g G g G G ',' G  g G G ','  G g GG  ','   GgG    ','    G     ','   yyy    '],pond:['  w w     ','  w w     ','  www     ','bbwbbwbbbb','  www     ','bbbwwwbbbb','wwbbbbbwwb','bbbbbbbbbb','          '],bell:['yyyyyyyyyy','  y    y  ','  y    y  ',' yyy  yyy ',' YwY  YwY ','  Y    Y  ','          ','          ','          ']},
  maple:{strings:['     P    ',' p  PPP  p',' PP YPY PP','  PPPPPPP ','pPPYYYYPPp',' PPPYYYPP ','   PYyYP  ','     y    ','     y    '],pond:['   bbb    ','  bwwwb   ','   bbbb   ','    wwwb  ','   bbbb   ',' bwwwb    ','bbbbbb    ',' wwwbbb   ','    bbbb  ']}
 }
+gardenIcons.redwood.pond=gardenIcons.maple.pond
 if(!Object.hasOwn(gardens,s.garden))s.garden=s.desert?'mojave':'sakura'
-function nextGarden(){const keys=Object.keys(gardens);return keys[(keys.indexOf(s.garden)+1)%keys.length]}
+
 function gardenView(){
  const [label,latin,labels,voices]=gardens[s.garden]
  s.desert=['mojave','sonora'].includes(s.garden)
  document.body.classList.toggle('mojave',s.garden!=='sakura')
  document.body.dataset.scene=s.garden
  $('tree').innerHTML='<b>'+label+'</b> <i>'+latin+'</i>'
- $('tree').title='Switch to '+gardens[nextGarden()][0]
+ $('tree').title='Choose a garden'
  $('tree').setAttribute('aria-label',label+' · '+$('tree').title)
  canvas.setAttribute('aria-label',label+' miniature. Drag to orbit, pinch to zoom, or use arrow keys.')
  $('sky').hidden=s.garden==='sakura';skyLabel()
@@ -330,10 +341,23 @@ $('sky').onclick=()=>{
  if(s.sky==='Focus')notify('One sunrise to nightfall per focus interval')
  if(s.sky==='Cycle')notify(motion?'Sky cycles every 12 minutes':'Turn on motion for a cycling sky')
 }
+$('tree').setAttribute('aria-haspopup','dialog')
 $('tree').onclick=()=>{
+ openPanel('Choose a garden','<div id="orchard">'+Object.entries(gardens).map(([id,[label,latin]])=>
+  '<button data-choice="'+id+'" aria-pressed="'+(id===s.garden)+'"><img alt="" src="views/'+id+'.png"><strong>'+label+'</strong><i>'+latin+'</i></button>'
+ ).join('')+'</div>')
+ for(const card of $('orchard').children)card.onclick=()=>{
+  closePanel()
+  if(card.dataset.choice!==s.garden)switchScene(card.dataset.choice)
+ }
+ $('panel').scrollTop=0
+}
+function switchScene(id){
  s[s.garden+'Mix']={levels:{...levels},patch:{...patch},scales:[...s.seasonScales],remembered:{...remembered},season:s.season}
- s.garden=nextGarden()
+ s.garden=id
  let mix=s[s.garden+'Mix']||({
+  torrey:{levels:{strings:60,wind:38,pond:42,rain:0,birds:27,bell:40,pad:25,drone:12},patch:{...initial,tempo:75,space:28,echo:17,detune:4},scales:[2,0,2,0],season:2},
+  redwood:{levels:{strings:48,wind:19,pond:35,rain:14,birds:22,bell:48,pad:33,drone:22},patch:{...initial,tempo:60,space:46,echo:15,detune:5},scales:[0,3,0,3],season:1},
   sonora:{levels:{strings:59,wind:16,pond:51,rain:22,birds:14,bell:25,pad:24},patch:{...initial,tempo:94,space:16,echo:12,detune:3},scales:[2,0,2,2],season:2},
   maple:{levels:{strings:56,wind:23,pond:38,rain:0,birds:12,bell:43,pad:34,drone:12},patch:{...initial,tempo:64,space:37,echo:17,detune:4},scales:[0,0,2,1],season:1},
   sakura:{levels:{strings:63,wind:32,rain:0,pond:34,birds:15,bell:26},patch:initial,scales:[0,1,2,1],season:0},
@@ -343,7 +367,7 @@ $('tree').onclick=()=>{
  Object.assign(levels,{pad:0,drone:0},mix.levels);Object.assign(patch,mix.patch);Object.assign(remembered,{pad:32,drone:23},mix.remembered||mix.levels)
  for(let k of Object.keys(levels))if(!remembered[k])remembered[k]=35
  s.seasonScales=mix.scales;undoPatch=null
- gardenView();save();tune();phrase=[];cursor=0;remaining=0
+ gardenView();coastSound();save();tune();phrase=[];cursor=0;remaining=0
  if(ac){for(let k in levels)voices[k].gain.setTargetAtTime(levels[k]/100,ac.currentTime,.08);if(s.garden!=="mojave")roadGain.gain.setTargetAtTime(0,ac.currentTime,.04)}
  if(audible)sing(ac.currentTime+.04,true)
 }
