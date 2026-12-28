@@ -1,6 +1,6 @@
 # Arboretime
 
-[Open Arboretime](https://arboretime-bonsai.wintryden513.chatgpt.site/) · [Cormac League](https://www.cormacleague.com/)
+[Open Arboretime](https://arboretime.cormacleague.com/) · [Cormac League](https://www.cormacleague.com/)
 
 A focus timer with a rotating pixel-art bonsai and a soundscape generated in your browser.
 
