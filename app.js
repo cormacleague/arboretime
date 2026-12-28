@@ -3,7 +3,7 @@ let state={mode:0,tasks:[{id:1,name:'Writing'},{id:2,name:'Reading'}],task:1,wor
 try{Object.assign(state,JSON.parse(localStorage.getItem(key))||{})}catch{}
 let s=state;Object.assign(patch,s.patch);s.patch=patch
 motion=s.motion;Object.assign(levels,s.levels);scale=s.scale||0
-const scaleNames=['Yo','In','Major pentatonic','Minor pentatonic']
+
 s.seasonScales??=[scale,1]
 s.seasonScales[2]??=2
 s.seasonScales[3]??=1
@@ -24,7 +24,7 @@ function commit(now){
 function advance(at,run){
  commit(at)
  if(s.break)s.round=s.round%s.rounds+1
- s.break=!s.break;s.elapsed=0;s.since=run?at:0
+ s.travelPending=!!s.rotateGardens&&s.break; s.break=!s.break;s.elapsed=0;s.since=run?at:0
 }
 function sync(now=Date.now()){
  if(s.mode===1||!s.since)return
@@ -82,7 +82,7 @@ function refresh(){
 ;[...$('modes').children].forEach((el,i)=>el.onclick=()=>{
  if(s.mode===i)return
  let now=Date.now();sync(now);let running=!!s.since;commit(now)
- if(i===1||s.mode===1){s.break=false;s.round=1;s.elapsed=0}
+ if(i===1||s.mode===1){s.travelPending=false;s.break=false;s.round=1;s.elapsed=0}
  if(!s.task)s.task=s.tasks.find(a=>!a.archived).id
  s.mode=i;s.since=running?now:0;skyLabel();refresh()
 })
@@ -111,7 +111,7 @@ $('settings').onclick=()=>{
  s.auto=$('auto').checked;motion=s.motion=$("move").checked;reframe();closePanel();refresh()}
 }
 $('historyBtn').onclick=()=>{
- openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><div class="row"><button class="primary" id="export">Export CSV</button><button id="about" aria-expanded="false" aria-controls="guide">About</button></div><section id="guide" hidden><h3>Arboretime · 木の刻</h3><p>Arboretime pairs a focus clock with a miniature garden. Drag to turn the garden, tap the tree name to switch landscapes, or change the season to hear different wildlife.</p><p>Turn on <strong>Sound</strong> to hear music generated as you work. Tap a building for chords or the pot for a low drone. Mix the layers in <strong>Sounds</strong> and shape the instruments in <strong>Gardener</strong>.</p><p><strong>Pomodoro</strong> alternates focus and breaks. <strong>Chess Plus</strong> counts time on one task at a time. <strong>Combined</strong> lets you switch tasks within a Pomodoro.</p><p>Choose Winter in Torrey Pine or Redwood and tap a window to switch the Christmas lights on or off. Turn on rain in Ocotillo to bring out its scarlet flowers. In Japanese Maple, tap a lantern to light the path. In all gardens except Sakura, tap the sky button to pick a time of day. <strong>Cycle</strong> repeats every 12 minutes with motion on. <strong>Focus</strong> follows each timed focus interval from dawn to night. Pause the clock to hold the sky. Breaks bring back dawn. Chess Plus uses Cycle instead.</p></section>')
+ openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><div class="row"><button class="primary" id="export">Export CSV</button><button id="about" aria-expanded="false" aria-controls="guide">About</button></div><section id="guide" hidden><h3>Arboretime · 木の刻</h3><p>Arboretime pairs a focus clock with a miniature garden. Drag to turn the garden, tap the tree name to switch landscapes, or change the season to hear different wildlife.</p><p>Turn on <strong>Sound</strong> to hear music generated as you work. Tap a building for chords or the pot for a low drone. Tap a layer name in <strong>Sounds</strong> for effects, dice, and locks. Try a station in <strong>Radio</strong> or start <strong>Drift</strong> in Gardener. Drift moves unlocked layers within your volume limits. Tap the tree name for Surprise me.</p><p><strong>Pomodoro</strong> alternates focus and breaks. <strong>Chess Plus</strong> counts time on one task at a time. <strong>Combined</strong> lets you switch tasks within a Pomodoro.</p><p>Choose Winter in Torrey Pine or Redwood and tap a window to switch the Christmas lights on or off. Turn on rain in Ocotillo to bring out its scarlet flowers. In Japanese Maple, tap a lantern to light the path. In all gardens except Sakura, tap the sky button to pick a time of day. <strong>Cycle</strong> repeats every 12 minutes with motion on. <strong>Focus</strong> follows each timed focus interval from dawn to night. Pause the clock to hold the sky. Breaks bring back dawn. Chess Plus uses Cycle instead.</p></section>')
  $('about').onclick=()=>{
   const guide=$('guide')
   guide.hidden=!guide.hidden
@@ -173,7 +173,7 @@ function icons(){
 }
 function adjust(k,v){
  levels[k]=v;if(v)remembered[k]=v
- if(ac)voices[k].gain.setTargetAtTime(v/100,ac.currentTime,.05)
+ modulate()
  icons();save();reframe()
 }
 async function callBird(){
@@ -187,12 +187,6 @@ function quick(k){
  adjust(k,levels[k]?0:remembered[k])
  if(k==='bell'&&levels[k])chime()
  if(k==='birds'&&levels[k]&&audible)sing(ac.currentTime+.025,true)
-}
-function mixer(focus){
- openPanel('Garden sounds','<label>Scale<select id="scale"><option>Yo</option><option>In</option><option>Major pentatonic</option><option>Minor pentatonic</option></select></label>'+Object.keys(names).map(k=>'<div class="voice">'+rowHTML(k,k)+'</div>').join('')+'<div class="row"><button id="listen" class="primary"></button><button id="call">Hear '+names.birds+'</button></div><p>Each season remembers its scale. Tap an illustration to toggle its layer. Sliders change volume and scenery.</p>')
- $('scale').selectedIndex=scale;$('scale').onchange=()=>{scale=$('scale').selectedIndex;s.seasonScales[s.season]=scale;save();chime()}
- for(let k in names)bind(k,k)
- $("call").onclick=()=>{closePanel();callBird()};$('listen').onclick=toggleAudio;updateSound();icons();if(focus)$(focus).focus()
 }
 $('mix').onclick=()=>mixer()
 Object.keys(sprites).forEach((k,i)=>{
@@ -208,52 +202,7 @@ const creatures=[sprites.birds,['       y y','   Y  y y ','  Y Y yyy ',' Y yyyY.
 selectVoice('strings');updateSound();refresh();setInterval(tick,250);document.addEventListener('visibilitychange',tick)
 const gardener='<svg viewBox="0 0 18 18" aria-hidden="true" style="shape-rendering:crispEdges;stroke:none"><path fill="#382638" d="M4 6h10v8H4z"/><path fill="#f3b581" d="M5 7h8v5H5zM3 14h2v2H3zm10 0h2v2h-2z"/><path fill="#ffdb8a" d="M6 1h6v2h2v2h2v1h2v1H0V6h2V5h2V3h2z"/><path fill="#c17d51" d="M0 7h18v1H0zM4 4h10v1H4z"/><path fill="#352a39" d="M6 8h1v2H6zm5 0h1v2h-1zM5 16h3v2H5zm5 0h3v2h-3z"/><path fill="#8cccae" d="M5 12h8v1h2v1h-2v3H5v-3H3v-1h2z"/><path fill="#ef8695" d="M12 2h3v3h-3zM6 12h6v1H6zm2 1h2v1H8z"/></svg>'
 $('keeper').insertAdjacentHTML('afterbegin',gardener)
-let undoPatch
-const lastFx={shift:5,detune:12,echo:21,space:35,...s.lastFx}
-s.lastFx=lastFx
-const controls={tempo:['Tempo',44,150,' BPM'],shift:['Pitch shift',-12,12,' st'],detune:['Detune',0,40,' ¢'],echo:['Echo',0,65,'%'],space:['Reverb',0,85,'%']}
 const tones={strings:['Cherry','Pluck','Silk pad','Chip'],pond:['Koi','Sine bass','Triangle','Saw pluck'],bell:['Lantern','Glass','Wood','Air']}
-function showPatch(){
- for(let k in controls){
- if(k!=='tempo'){
- if(patch[k])lastFx[k]=patch[k]
- $('fx'+k).setAttribute('aria-pressed',!!patch[k])
- }
- $('p'+k).value=patch[k];$('v'+k).textContent=patch[k]+controls[k][3]
- }
- for(let k in tones)$('p'+k).selectedIndex=patch[k]
- $('undoPatch').disabled=!undoPatch
- tune();save()
-}
-function gardenerPanel(){
- let html='<div class="keeperBar">'+gardener+'<button id="tend">Tend garden</button><button id="undoPatch">Undo</button></div>'
- for(let [k,[title,min,max,unit]] of Object.entries(controls)){
- const switcher=k==='tempo'?'<label for="ptempo">Tempo</label>':'<button id="fx'+k+'" aria-label="Toggle '+title+'">'+title+'</button>'
- html+='<div class="knob">'+switcher+'<input aria-label="'+title+'" id="p'+k+'" type="range" min="'+min+'" max="'+max+'"><output id="v'+k+'"></output></div>'
- }
- html+='<div class="tones">'
- for(let [k,[title,...options]] of Object.entries(tones)){
- html+='<label>'+title+'<select id="p'+k+'">'+options.map(t=>'<option>'+t+'</option>').join('')+'</select></label>'
- }
- html+='</div><div class="row"><button class="primary" id="listen"></button><button id="original">Reset synth</button></div><p>Tap a dotted label to toggle its effect. Pitch uses semitones and detune uses cents. Tend garden tries a new mix.</p>'
- openPanel('Gardener',html)
- for(let k in lastFx)$('fx'+k).onclick=()=>{patch[k]=patch[k]?0:lastFx[k];showPatch()}
- for(let k in controls)$('p'+k).oninput=e=>{patch[k]=+e.target.value;showPatch()}
- for(let k in tones)$('p'+k).onchange=e=>{
- patch[k]=e.target.selectedIndex;showPatch()
- if(audible)note(k,pitch(k==='pond'?-10:k==='bell'?5:0),ac.currentTime+.02,1.5,.24,k==='strings'?'triangle':'sine')
- }
- $('tend').onclick=()=>{
- undoPatch={...patch}
- let roll=max=>Math.floor(Math.random()*max)
- Object.assign(patch,{tempo:60+roll(49),shift:roll(11)-5,detune:roll(21),echo:roll(38),space:10+roll(50),strings:(patch.strings+1+roll(2))%3,pond:roll(3),bell:roll(3)})
- showPatch();chime()
- }
- $('original').onclick=()=>{undoPatch={...patch};Object.assign(patch,initial);showPatch()}
- $('undoPatch').onclick=()=>{if(undoPatch){Object.assign(patch,undoPatch);undoPatch=null;showPatch()}}
- $('listen').onclick=toggleAudio;updateSound();showPatch()
-}
-$('keeper').onclick=gardenerPanel
 const wildlife={
  torrey:['     y  y ','     YbbY ','     b.b.W','b  bbbwww ',' bbbbYYw  ','  bYYww   ','  y  y    ','  .  .    ','          '],
  redwood:['          ','       . .','       Y Y','      YYY ','  YYYYYYY ',' YYYyYYYY ','wwwwwwwwww','          ','          ']
@@ -274,7 +223,7 @@ function seasonView(){
  for(let v of seasons)canvas.parentNode.classList.toggle(v.toLowerCase(),v===name)
  reframe()
 }
-$('season').onclick=()=>{s.season=following[s.season];seasonView();save();if(audible)sing(ac.currentTime+.04,true);notify(seasons[s.season]+' · '+scaleNames[scale])}
+$('season').onclick=()=>{s.season=following[s.season];seasonView();restartScore();save();if(audible)sing(ac.currentTime+.04,true);notify(seasons[s.season]+' · '+scaleNames[scale])}
 const fauna=[
  ['       WW ','      yWWY','      yw  ','WW  yyy   ','  WWWyw   ','   yww    ','   y y    ','  y   yy  ','  yy      '],
  ['    WWW   ','   WWb.W  ','   WWWWWY ',' WWWWbb   ','WbWWWb    ','WWWWW     ','WW y y    ','W  yy yy  ','          '],
@@ -345,7 +294,10 @@ $('tree').setAttribute('aria-haspopup','dialog')
 $('tree').onclick=()=>{
  openPanel('Choose a garden','<div id="orchard">'+Object.entries(gardens).map(([id,[label,latin]])=>
   '<button data-choice="'+id+'" aria-pressed="'+(id===s.garden)+'"><img alt="" src="views/'+id+'.png"><strong>'+label+'</strong><i>'+latin+'</i></button>'
- ).join('')+'</div>')
+ ).join('')+'</div><div class="minirow"><button id="surprise">'+die+' Surprise me</button>'+(s.visit?'<button id="returnGarden">Go back</button>':'')+'</div>'+travelControls()+'<p>Surprise me tries a temporary mix. Choose another garden to leave it, or save it in Sounds. Automatic changes use each garden’s saved mix.</p>')
+ bindTravel()
+ $('surprise').onclick=()=>{closePanel();surprise()}
+ if(s.visit)$('returnGarden').onclick=()=>{closePanel();switchScene(s.visit.previous)}
  for(const card of $('orchard').children)card.onclick=()=>{
   closePanel()
   if(card.dataset.choice!==s.garden)switchScene(card.dataset.choice)
@@ -353,22 +305,24 @@ $('tree').onclick=()=>{
  $('panel').scrollTop=0
 }
 function switchScene(id){
+ finishVisit()
  s[s.garden+'Mix']={levels:{...levels},patch:{...patch},scales:[...s.seasonScales],remembered:{...remembered},season:s.season}
  s.garden=id
- let mix=s[s.garden+'Mix']||({
+ let mix=s[s.garden+'Mix']||defaultMix(id)
+
+ s.season=mix.season??s.season
+ Object.assign(levels,{pad:0,drone:0},mix.levels);Object.assign(patch,mix.patch);Object.assign(remembered,{pad:32,drone:23},mix.remembered||mix.levels)
+ for(let k of Object.keys(levels))if(!remembered[k])remembered[k]=35
+ s.seasonScales=s[s.garden+"Mix"]?mix.scales:[...modesByTree[id]]
+ gardenView();loadStudio();coastSound();save();tune()
+ if(ac){if(s.garden!=="mojave")roadGain.gain.setTargetAtTime(0,ac.currentTime,.04)}
+ if(audible)sing(ac.currentTime+.04,true)
+}
+function defaultMix(id){return ({
   torrey:{levels:{strings:60,wind:38,pond:42,rain:0,birds:27,bell:40,pad:25,drone:12},patch:{...initial,tempo:75,space:28,echo:17,detune:4},scales:[2,0,2,0],season:2},
   redwood:{levels:{strings:48,wind:19,pond:35,rain:14,birds:22,bell:48,pad:33,drone:22},patch:{...initial,tempo:60,space:46,echo:15,detune:5},scales:[0,3,0,3],season:1},
   sonora:{levels:{strings:59,wind:16,pond:51,rain:22,birds:14,bell:25,pad:24},patch:{...initial,tempo:94,space:16,echo:12,detune:3},scales:[2,0,2,2],season:2},
   maple:{levels:{strings:56,wind:23,pond:38,rain:0,birds:12,bell:43,pad:34,drone:12},patch:{...initial,tempo:64,space:37,echo:17,detune:4},scales:[0,0,2,1],season:1},
   sakura:{levels:{strings:63,wind:32,rain:0,pond:34,birds:15,bell:26},patch:initial,scales:[0,1,2,1],season:0},
   mojave:{levels:{strings:58,wind:25,pond:43,rain:0,birds:19,bell:33},patch:{...initial,tempo:69,space:26,echo:28,detune:7},scales:[2,3,2,3]}
- })[s.garden]
- s.season=mix.season??s.season
- Object.assign(levels,{pad:0,drone:0},mix.levels);Object.assign(patch,mix.patch);Object.assign(remembered,{pad:32,drone:23},mix.remembered||mix.levels)
- for(let k of Object.keys(levels))if(!remembered[k])remembered[k]=35
- s.seasonScales=mix.scales;undoPatch=null
- gardenView();coastSound();save();tune();phrase=[];cursor=0;remaining=0
- if(ac){for(let k in levels)voices[k].gain.setTargetAtTime(levels[k]/100,ac.currentTime,.08);if(s.garden!=="mojave")roadGain.gain.setTargetAtTime(0,ac.currentTime,.04)}
- if(audible)sing(ac.currentTime+.04,true)
-}
-gardenView()
+ })[id]}

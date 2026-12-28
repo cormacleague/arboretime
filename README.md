@@ -30,6 +30,14 @@ Tap a building for slowly changing chords and the planter for a sustained drone.
 
 Sound starts muted. Use **Sounds** to mix the layers or **Gardener** to adjust tempo, tuning, effects, and instrument voices. Each season remembers its scale.
 
+## Radio and Drift
+
+Open the radio beside the Gardener to tune to 16-bit, Lo-fi, Analog, Ambient, Acoustic, or CRT. Original returns to the garden's own voice. Unlink visuals to choose a separate look.
+
+Tap a sound name to edit its voice or texture, effects, and movement. Lock a layer to protect it from dice. The mixer can roll one layer or the full mix and save presets. Gardener controls the score, including 14 scales, swing, seed, and master effects. Free Drift evolves continuously. Focus Drift follows the timer and settles during breaks.
+
+Tap the tree name and choose **Surprise me** for a temporary tree, season, station, and mix. Tap **Go back** to return or save the mix in Sounds before leaving. **Change garden after each break** uses the next garden's own settings and skips the current tree.
+
 ## Clocks
 
 - **Pomodoro** alternates focus and break intervals.

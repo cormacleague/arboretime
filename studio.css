@@ -1,0 +1,70 @@
+#radio svg{width:33px;height:31px;color:#6bcfc1}
+[data-scene=maple] #radio svg,[data-scene=redwood] #radio svg{color:#dc9060}
+[data-scene=sonora] #radio svg{color:#ff846d}
+#panel{overscroll-behavior:contain}
+#panel>.row:first-child{position:sticky;top:-16px;z-index:3;background:#143f40;padding:7px 0}
+#panel p{font-size:13px}
+#panel button:disabled{opacity:.36;cursor:default}
+#panel button:focus-visible{outline:2px solid #ffd59e;outline-offset:1px}
+#panel .choice{margin:7px 0;gap:7px;font-size:14px}
+.choice select{max-width:68%;font-size:14px}
+.minirow,.buttons,#saveMix{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.minirow button,.buttons button,#detail button{font-size:14px;padding:0 8px}
+.minirow .primary{margin:0!important;padding:0 16px}
+.minirow button[aria-pressed=true],#detail [aria-pressed=true]{color:#ffd580}
+#panel .ivory{width:19px;height:19px;stroke:none}
+.dice{min-width:40px}
+#panel .control{display:grid;grid-template-columns:minmax(78px,1fr) 45% 56px;align-items:center;gap:5px;min-height:38px}
+#panel .control input{width:100%;margin:0}
+.control label{font-size:14px;margin:0}
+.control output{white-space:nowrap}
+#panel summary{cursor:pointer;color:#ffd4a9;padding:13px 0;font-size:14px}
+#panel details{margin:9px 0;border-top:1px solid #b2d6bf3d}
+#saveMix input{flex:1;width:60%}
+#saved button{overflow-wrap:anywhere;text-align:left}
+#detail,.driftBox{background:#092f32;border-radius:15px;padding:6px 12px 12px;margin:6px 0 14px}
+#detail .minirow{border-bottom:1px solid #b2d6bf44;margin-bottom:8px}
+#detail select,.driftBox select{background:#164748}
+#panel .expand{justify-content:flex-start;gap:3px;padding:0;font-size:13px;text-align:left;line-height:1.23;scroll-margin-top:68px}
+.expand:after{content:'⌄';color:#fab990}
+.expand[aria-expanded=true]:after{transform:rotate(180deg)}
+#panel .voice{grid-template-columns:38px minmax(78px,1fr) 34% 35px}
+#panel:has(#orchard){max-height:92svh}
+#surprise{color:#ffdaae;font-size:16px;padding-left:0}
+#orchard+.minirow{margin-top:11px}
+#orchard~p{margin:6px 0}
+.cabinet{display:grid;align-items:center;grid-template-columns:25% 1fr 18%;gap:5%;background:#5eb9a9;border-radius:18px;box-shadow:inset 0 4px #bdedd6,inset 0 -7px #337771,0 4px #092d2e;padding:18px 14px 21px;margin:8px 0 17px}
+[data-scene=redwood] .cabinet,[data-scene=maple] .cabinet{background:repeating-linear-gradient(2deg,#a55d3a,#bb7953 4px,#a55d3a 7px);box-shadow:inset 0 4px #ebaf77,inset 0 -6px #5e332a}
+[data-scene=sonora] .cabinet{background:#fd946d;box-shadow:inset 0 4px #ffdbab,inset 0 -6px #a54549}
+[data-scene=torrey] .cabinet{background:#457b91}
+[data-scene=mojave] .cabinet{background:#dc8759}
+.speaker{aspect-ratio:1;background:radial-gradient(#143436 36%,transparent 39%) 0 0/6px 6px;border-radius:50%;border:3px solid #ffdea0}
+.receiver{min-width:0;background:#153537;border-radius:6px;box-shadow:0 0 0 3px #ffe2ae;padding:6px 9px 0}
+#frequency{text-align:center;font:bold 16px monospace;color:#ffdf8b;text-shadow:0 0 6px #ffbc6988}
+.meter{height:9px;margin:6px 0 0;background:repeating-linear-gradient(90deg,#fce79a 0 1px,transparent 1px 5%)}
+#tuner{width:100%;margin:0;min-height:26px}
+#dial{width:100%;aspect-ratio:1;min-height:0;padding:0;border-radius:50%;background:#123535;box-shadow:0 0 0 3px #ffe2ae, inset 0 0 0 3px #27605b;align-items:flex-start}
+#dial i{width:4px;height:34%;background:#ffa376}
+.buttons{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:14px}
+.buttons button{background:#0b3133;border-radius:9px}
+.buttons button:first-child{grid-column:span 3}
+.buttons [aria-pressed=true]{background:#ffbe91;color:#123839}
+@media(max-width:750px){
+ .caption .tools,.mojave .caption .tools{gap:0}
+ .caption .tools button{width:37px;min-height:44px}
+ #radio svg{width:26px}
+ body .caption #mix{font-size:0;gap:0}
+ #keeper span{display:none}
+ #panel{padding-inline:14px}
+ .caption #tree i{font-size:12px}
+ .caption #tree b{font-size:18px}
+}
+@media(max-width:385px){
+ .caption #tree i{font-size:11px}
+ .caption #tree b,.mojave .caption #tree b{font-size:16px}
+ .caption .tools button{width:33px}
+ #season{gap:3px}
+ #panel .minirow button{font-size:13px;padding-inline:5px}
+ #panel .choice select{padding:8px}
+ .caption{left:2%;right:2%}
+}

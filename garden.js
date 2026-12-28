@@ -291,6 +291,7 @@ function frame(ms){
  if(!dirty&&ms-prev<52)return
  if(s.garden!=='sakura'){
  const [shade,rose]=gardenSky(ms,Date.now())
+ skyShade=shade;skyRose=rose
  if(rose!==dawn||dirty){
   dawn=rose
   canvas.parentNode.style.setProperty('--rose',rose)
@@ -301,8 +302,8 @@ function frame(ms){
  }}
  if(!motion&&!dirty){prev=ms;return}
  prev=ms;if(dirty)render();else{buf.set(cache);dep.set(baseDepth);ids.set(baseIds)}
- let t=motion?ms/1000:0
- const wind=levels.wind/100,rain=levels.rain/100,bloom=levels.strings/100,fish=levels.pond/100,birds=levels.birds/100,light=levels.bell/100
+ let t=motion?sceneTime(ms):0
+ const wind=live.wind/100,rain=live.rain/100,bloom=live.strings/100,fish=live.pond/100,birds=live.birds/100,light=live.bell/100
  if(isCoast()){
   const island=s.garden==='torrey'
   for(let i=0;i<fish*90;i++){
@@ -377,8 +378,8 @@ function frame(ms){
  }}
  if(s.season!==3)for(let i=0;i<rain*300;i++)for(let j=0;j<6;j++)pixel(83*sin(i*25)-j*wind,111-145*((t*(.8+rain*.6)+i*.618)%1)+j,59*cos(i*11),tint(j>2?'9fcbd8':'d9f7ff'),5,0)
  // Illuminate the visible windows and send a ripple along the ceramic glaze.
- if(levels.pad||levels.drone){
-  const building=levels.pad/100,pot=levels.drone/100
+ if(live.pad||live.drone){
+  const building=live.pad/100,pot=live.drone/100
   for(let i=0;i<buf.length;i++){
    const id=baseIds[i]
    if((id!==9||!building)&&(id!==10||!pot)||dep[i]!==baseDepth[i])continue
@@ -397,7 +398,7 @@ function frame(ms){
    buf[i]=0xff000000|(r+(R-r)*a)|((g+(G-g)*a)<<8)|((b+(B-b)*a)<<16)
   }
  }
- ctx.putImageData(im,0,0)
+ stationPixels(buf,w,h);ctx.putImageData(im,0,0)
  function project(x,y,z){return [Math.round(w/2+L*(x*C-z*S)),Math.round(h/2+L*(mid-y*U+(x*S+z*C)*V))]}
  function visible(x,y,z){
  let [a,b]=project(x,y,z)

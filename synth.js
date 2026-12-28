@@ -4,8 +4,8 @@ const patch={...initial}
 let echo,space,delay
 function tune(){
  if(!echo)return
- echo.gain.setTargetAtTime(patch.echo/100,ac.currentTime,.04)
- space.gain.setTargetAtTime(patch.space/100,ac.currentTime,.04)
+ echo.gain.setTargetAtTime(.55,ac.currentTime,.04)
+ space.gain.setTargetAtTime(.66,ac.currentTime,.04)
  delay.delayTime.setTargetAtTime(40/patch.tempo,ac.currentTime,.1)
 }
 let levels={strings:63,wind:32,rain:0,pond:34,birds:15,bell:26,pad:0,drone:0},scale=0
@@ -18,13 +18,13 @@ function coastSound(){
 let roadGain,roadFilter,roadPan
 function roadAudio(x,z,along){
  const t=ac.currentTime,pass=Math.max(0,1-(along/80)**2)**2
- roadGain.gain.setTargetAtTime(pass*.52*levels.pond/100,t,.06)
+ roadGain.gain.setTargetAtTime(pass*.52,t,.06)
  roadFilter.frequency.setTargetAtTime(310+pass*1140+z*3,t,.08)
  if(roadPan)roadPan.pan.setTargetAtTime(Math.max(-1,Math.min(1,x/59)),t,.045)
 }
 function initAudio(){
  ac=new AudioContext()
- master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
+ master=ac.createGain();master.gain.value=0;
  delay=ac.createDelay(2);echo=ac.createGain();const feedback=ac.createGain()
  space=ac.createGain()
  const room=ac.createConvolver(),ir=ac.createBuffer(2,Math.round(ac.sampleRate*2.2),ac.sampleRate)
@@ -35,18 +35,15 @@ function initAudio(){
  room.buffer=ir;room.connect(space).connect(master)
  delay.delayTime.value=40/patch.tempo;echo.gain.value=patch.echo/100;space.gain.value=patch.space/100;feedback.gain.value=.33
  delay.connect(feedback).connect(delay);delay.connect(echo).connect(master)
- for(let key of Object.keys(names)){
- let v=voices[key]=ac.createGain();if(ac.createStereoPanner){let p=pans[key]=ac.createStereoPanner();v.connect(p).connect(master)}else v.connect(master);v.gain.value=levels[key]/100
- if(['bell','strings','birds','pond','pad'].includes(key)){v.connect(delay);v.connect(room)}
- }
- window.panGarden();const noise=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),samples=noise.getChannelData(0)
+ const noise=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),samples=noise.getChannelData(0)
  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+ audioRack(room,noise)
  const rolling=ac.createBufferSource()
  rolling.buffer=noise;rolling.loop=true;rolling.playbackRate.value=.74
  roadFilter=ac.createBiquadFilter();roadFilter.type='bandpass';roadFilter.Q.value=.8
  roadGain=ac.createGain();roadGain.gain.value=0
  rolling.connect(roadFilter).connect(roadGain)
- if(ac.createStereoPanner){roadPan=ac.createStereoPanner();roadGain.connect(roadPan).connect(master)}else roadGain.connect(master)
+ if(ac.createStereoPanner){roadPan=ac.createStereoPanner();roadGain.connect(roadPan).connect(voices.pond)}else roadGain.connect(voices.pond)
  rolling.start()
  const surf=ac.createBufferSource(),filter=ac.createBiquadFilter(),wave=ac.createOscillator(),depth=ac.createGain(),swell=ac.createGain()
  surf.buffer=noise;surf.loop=true;surf.playbackRate.value=.63
@@ -57,7 +54,7 @@ function initAudio(){
  wave.start();surf.start()
  for(let key of ['rain','wind']){
  let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),lfo=ac.createOscillator(),mod=ac.createGain(),amplitude=ac.createGain()
- src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=key==='rain'?3900:490;filter.Q.value=.64
+ weather[key]=src;src.buffer=noise;src.loop=true;filter.type='bandpass';filter.frequency.value=key==='rain'?3900:490;filter.Q.value=.64
  amplitude.gain.value=key==='rain'?.14:.45
  lfo.frequency.value=key==='rain'?.093:.067;mod.gain.value=key==='rain'?580:250
  lfo.connect(mod).connect(filter.frequency);lfo.start();src.connect(filter).connect(amplitude).connect(voices[key]);src.start(0,Math.random()*4)
@@ -83,11 +80,22 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
   if(s.garden==='sonora'){attack=.009;type='sine';dur*=.79}
  }
  if(!preset&&k==='bell'&&s.garden==='maple'){attack=.14;dur*=1.6;amp*=.78}
+ const station=studio.radio.station
+ if(!end){
+  if(station===1||station===6){
+   type=k==='pond'?'triangle':station===6?'sawtooth':'square';amp*=.39;attack=.005;dur*=.63
+  }else if(station===2){type='triangle';attack+=.03;dur*=1.14}
+  else if(station===3){type=k==='strings'?'sawtooth':'triangle';amp*=.62;attack=.062}
+  else if(station===4){type='sine';attack=.33;dur*=1.82;amp*=.68}
+  else if(station===5){type=k==='strings'?'triangle':'sine';attack=.009;dur*=.88}
+ }
+ attack=Math.min(dur*.39,attack)
  let spread=k==='birds'?0:patch.detune
  let gain=ac.createGain(),e=gain.gain
  e.setValueAtTime(0,at);e.linearRampToValueAtTime(amp/(spread?2:1),at+attack);e.exponentialRampToValueAtTime(.0001,at+dur)
  gain.connect(voices[k])
- for(let cents of spread?[-spread/2,spread/2]:[0]){
+ for(let diff of spread?[-spread/2,spread/2]:[0]){
+ let cents=diff+buses[k].cents+(station===2?9*Math.sin(at*2.7):0)
  let osc=ac.createOscillator()
  osc.type=type
  if(k==='strings'&&type!=='square'){
@@ -106,72 +114,10 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  osc.connect(gain);osc.start(at);osc.stop(at+dur+.02)
  }
 }
-function pitch(n){return (s.garden==='redwood'?164.814:s.garden==='torrey'?246.942:s.garden==='sonora'?329.628:s.garden==='maple'?196:s.desert?220:293.665)*2**((patch.shift+scales[scale][(n%5+5)%5]+12*Math.floor(n/5))/12)}
-function chime(){if(!audible)return;[1,2.01,3.94].forEach((p,i)=>note('bell',pitch(5)*p,ac.currentTime+.01,3-i*.4,.28/(1+i)))}
+function pitch(n){return (s.garden==='redwood'?164.814:s.garden==='torrey'?246.942:s.garden==='sonora'?329.628:s.garden==='maple'?196:s.desert?220:293.665)*2**((patch.shift+degree(n))/12)}
+function chime(){if(!audible)return;[1,2.01,3.94].forEach((p,i)=>note('bell',pitch(scales[scale].length)*p,ac.currentTime+.01,3-i*.4,.28/(1+i)))}
 // Phrases share a contour for a few bars, then grow into a new one.
 const pick=a=>a[Math.floor(Math.random()*a.length)]
-let motif=[],phrase=[],cursor=0,root=0,lastTone=2,remaining=0,bar=0,nextBird=5,nextBell=3
-function grow(){
- const swell=.5+.28*Math.sin(bar*.31)+.22*Math.sin(bar*.103+1)
- if(remaining<=0){
-  motif=[0]
-  let length=pick([4,5,6,7])
-  while(motif.length<length){
-   let n=motif.at(-1)+pick([-2,-1,-1,1,1,2,3])
-   motif.push(n>4?2:n< -3?-1:n)
-  }
-  remaining=pick([2,3,4])
- }
- remaining--
- let line=motif.slice()
- if(Math.random()<.35)line.reverse()
- if(Math.random()<.28)line=line.map(x=>-x)
- const bars=pick([2,2,3,4])
- phrase=Array.from({length:bars*8},()=>[])
- let idx=0
- for(let b=0;b<bars;b++,bar++){
-  if(!bar)root=0
-  else if(Math.random()<.68)root=pick([0,0,2,3,4,5].filter(n=>n!==root))
-  let start=b*8
-  if(!b||Math.random()<.79)phrase[start].push(['pond',root-10,3.4+Math.random()*1.6,.22+.08*swell])
-  if(s.garden==='torrey'){
-   for(const k of [0,2,5,7])phrase[start+k].push(['strings',root+({0:-5,2:-2,5:0,7:-1})[k],2.8,.076])
-  }else if(s.garden==='redwood'){
-   phrase[start].push(['strings',root-4,5,.12])
-   if(b%2)phrase[start+3].push(['bell',root+3,4,.059])
-  }else if(s.garden==='sonora'){
-   // A syncopated bass answer with short, open voicings between the melody notes.
-   phrase[start+4].push(['pond',root-7,1.95,.19])
-   for(const off of pick([[1,4,7],[0,3,6],[1,3,6]])){
-    for(const n of [-4,-2,0])phrase[start+off].push(['strings',root+n,1.3,.044])
-   }
-  }else if(s.garden==='maple'){
-   for(let i=0;i<3;i++)phrase[start+i].push(['strings',root+[-5,-3,-1][i],3.75,.065-i*.009])
-  }
-  if(bar>=nextBell){
-   phrase[start+pick([0,2,5,6])].push(['bell',root+pick([2,3,5]),3.6,.09+.035*Math.random()])
-   nextBell=bar+pick([3,4,5,7])
-  }
-  if(bar>=nextBird){
-   phrase[start+pick([1,4,6])].push(['birds'])
-   nextBird=bar+pick([6,8,9,12])
-  }
-  if(b&&Math.random()<.21-.14*swell)continue
-  let beatInBar=b?pick([0,0,1,2,3]):0
-  while(beatInBar<8){
-   let n=root+line[idx++%line.length]
-   while(n>lastTone+3)n-=5
-   while(n<lastTone-3)n+=5
-   if(n< -2)n+=5
-   if(n>7)n-=5
-   if(n===lastTone&&idx>1)n+=n>4?-1:1
-   lastTone=n
-   phrase[start+beatInBar].push(['strings',n,1.7+Math.random()*1.25,.11+.06*swell+.035*Math.random()])
-   beatInBar+=swell>.6?pick([1,2,2,3,4]):pick([2,3,3,4,5])
-  }
- }
- cursor=0
-}
 // Independent whistle contours, outside the garden's musical tuning.
 let lastSong=-100,songSpeed=1
 function sing(at,manual=false){
@@ -181,7 +127,7 @@ function sing(at,manual=false){
  function whistle(offset,length,frequencies,volume){
  const o=ac.createOscillator(),g=ac.createGain(),start=at+offset*songSpeed,d=length*songSpeed
  const curve=Float32Array.from(frequencies,f=>f*base)
- o.frequency.setValueCurveAtTime(curve,start,d)
+ o.detune.value=buses.birds.cents;o.frequency.setValueCurveAtTime(curve,start,d)
  g.gain.setValueAtTime(0,start)
  g.gain.linearRampToValueAtTime(volume,start+Math.min(.065,d*.21))
  g.gain.exponentialRampToValueAtTime(volume*.78,start+d*.76)
@@ -230,7 +176,7 @@ function sing(at,manual=false){
 // Long, overlapping voices. Retune by fading banks instead of bending a held chord.
 let bedKey='',bed=[],nextChord=0,chord=0
 function atmosphere(t){
- const key=[s.garden,scale,patch.shift,patch.detune].join('/')
+ const key=[s.garden,scale,patch.shift,patch.detune,studio.radio.station,studio.composer.complexity,studio.layers.pad.texture,studio.layers.drone.texture].join('/')
  const changed=key!==bedKey
  if(changed){bedKey=key;chord=0}
  for(const k of ['pad','drone']){
@@ -250,7 +196,8 @@ function atmosphere(t){
   bed[k]={gain,nodes}
   gain.gain.value=0;gain.gain.setTargetAtTime(1,t,fade/4)
   gain.connect(voices[k])
-  const notes=pad?[[-5,-2,2],[-5,-1,3],[-3,0,4],[-5,-2,1]][chord]:[-10,-7,-5]
+  const size=scales[scale].length
+  const notes=pad?harmony(barRoot):[-2*size,-2*size+Math.round(.59*size),-size]
   notes.forEach((n,i)=>{
    const amp=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain()
    amp.gain.value=(pad?.051:[.102,.036,.03][i])
@@ -260,9 +207,12 @@ function atmosphere(t){
    lfo.start(t);nodes.push(lfo)
    for(const sign of [-1,1]){
     const o=ac.createOscillator()
-    o.type=(s.desert?sign===1:i===1&&sign===1)?'triangle':'sine'
+    const texture=studio.layers[k].texture
+    o.type=texture>80&&sign===1?'sawtooth':texture<30||studio.radio.station===4?'sine':sign===1?'triangle':'sine'
     o.frequency.value=pitch(n)
-    o.detune.value=sign*((pad?3:1.2)+patch.detune*.35)
+    o.offset=sign*((pad?3:1.2)+patch.detune*.35)
+    o.detune.value=o.offset+buses[k].cents
+    buses[k].held.add(o);o.onended=()=>buses[k].held.delete(o)
     o.connect(amp);o.start(t);nodes.push(o)
    }
   })
@@ -275,10 +225,11 @@ function schedule(at){
    note('bell',hz,at+Math.random()*.44,.071,.026,'triangle',hz*.18)
   }
  }
- if(cursor>=phrase.length)grow()
- for(let [k,n,d,v] of phrase[cursor++]){
+ if(!beatPos)melody=makeBar()
+ for(let [k,n,d,v] of melody[beatPos]){
  let t=at+.017*Math.random()
- if(s.garden==='sonora'&&cursor%2===0)t+=.036
+ if(beatPos%2)t+=studio.composer.swing*.003*30/patch.tempo
+ if(k==='beat'){percussion(n,t,v);continue}
  if(k==='birds'){
  sing(t)
  }else if(k==='strings'){
@@ -290,6 +241,12 @@ function schedule(at){
  }else if(s.garden==='torrey'&&!patch.strings){
   note(k,f*2.001,t,.96,v*.29)
   note(k,f*3,t,.36,v*.11)
+ }else if(s.garden==='mojave'&&!patch.strings){
+  note(k,f*1.501,t+.014,1.65,v*.18,'sawtooth')
+  note(k,f*.5,t,2.6,v*.24,'triangle')
+ }else if(s.garden==='sakura'&&!patch.strings){
+  note(k,f*3.01,t,.39,v*.25)
+  note(k,f*2,t+.02,.98,v*.14)
  }else if(s.garden==='sonora'&&!patch.strings){
   note(k,f*2.003,t,.61,v*.24)
   note(k,f*3.996,t,.23,v*.12)
@@ -303,7 +260,7 @@ function schedule(at){
 setInterval(()=>{
  if(!audible||ac.state!=='running')return
  let t=ac.currentTime;atmosphere(t);if(beat<t)beat=t+.035
- while(beat<t+.16){schedule(beat);beat+=30/patch.tempo}
+ while(beat<t+.16){schedule(beat);beatPos=(beatPos+1)%8;beat+=30/patch.tempo}
 },55)
 async function toggleAudio(){
  try{
