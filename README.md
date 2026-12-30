@@ -4,7 +4,15 @@
 
 A focus timer with a rotating pixel-art bonsai and a soundscape generated in your browser.
 
-Tap the tree name and select one of six illustrated gardens while your timer continues. Each garden remembers its mix and seasonal scales.
+Tap the tree name and select one of nine illustrated gardens while your timer continues. Each garden remembers its mix and seasonal scales.
+
+## Three southwestern gardens
+
+- **California fan palm** (*Washingtonia filifera*) pairs a spring and waterfall with a Cahuilla kish-inspired shelter and a chuckwalla. The thatched dome takes inspiration from the Agua Caliente Band’s [illustrated guide](https://www.aguacaliente.org/documents/OurStory-20.pdf).
+- **One-seed juniper** (*Juniperus monosperma*) overlooks a dry wash and stepped homes inspired by Hopi mesa villages. Watch the pinyon jay fly over the rooftops.
+- **Fremont cottonwood** (*Populus fremontii*) shades a stream near a Diné hogan-inspired home. Floating spring seeds give way to summer green, autumn gold, and bare branches in winter.
+
+These are stylized, imagined scenes. The original browser synth scores explore water, wood, and open space.
 
 ## Torrey Pine and Redwood
 

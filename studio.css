@@ -68,3 +68,22 @@
  #panel .choice select{padding:8px}
  .caption{left:2%;right:2%}
 }
+[data-choice=palm]{--sky:#6accc6;--haze:#ffdda2}
+[data-choice=juniper]{--sky:#87b8d7;--haze:#f8af7c}
+[data-choice=cottonwood]{--sky:#b69ec1;--haze:#ffb784}
+body[data-scene=palm] .land{background:linear-gradient(#74d6d1,#ffedbc 42%,#c58262 66%,#103b3c)}
+body[data-scene=juniper] .land{background:linear-gradient(#73b6cb,#ffd598 46%,#cd715c 64%,#103b3c)}
+body[data-scene=cottonwood] .land{background:linear-gradient(#9cbddc,#ffcc8a 43%,#b15a53 66%,#103b3c)}
+[data-scene=palm] .cabinet{background:#3dad98}
+[data-scene=juniper] .cabinet{background:#b97d58}
+[data-scene=cottonwood] .cabinet{background:#a6535b}
+#orchard img{max-height:16svh}
+@media(max-width:600px){
+ #orchard{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #orchard strong{font-size:clamp(13px,3.6vw,18px);line-height:1.1}
+ #orchard i{font-size:clamp(10px,2.6vw,13px);white-space:normal;line-height:1.12}
+ #orchard button{justify-content:flex-start;text-align:center;white-space:normal;min-height:44px}
+ #orchard img{width:98%}
+ body:is([data-scene=palm],[data-scene=juniper],[data-scene=cottonwood]) #mix{font-size:0;gap:0}
+ body:is([data-scene=palm],[data-scene=juniper],[data-scene=cottonwood]) .caption b{font-size:clamp(15px,4.3vw,20px)}
+}

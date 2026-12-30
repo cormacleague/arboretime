@@ -3,6 +3,7 @@ const scaleNames=['Yo','In','Major pentatonic','Minor pentatonic','Hirajoshi','I
 scales.push([0,2,3,7,8],[0,1,5,6,10],[0,2,4,5,7,9,11],[0,2,4,5,7,9,10],[0,2,4,6,7,9,11],[0,2,3,5,7,9,10],[0,2,3,5,7,8,10],[0,2,3,5,7,9,11],[0,3,5,6,7,10],[0,2,5,7,10])
 // Persisted season order is spring, autumn, summer, winter.
 const modesByTree={sakura:[0,1,4,1],maple:[4,0,1,5],torrey:[8,9,7,2],redwood:[8,10,9,13],sonora:[8,11,6,6],mojave:[9,12,7,3]}
+for(const [id,entry] of Object.entries(southwest))modesByTree[id]=entry[9]
 const stations=['Original','16-bit','Lo-fi','Analog','Ambient','Acoustic','CRT']
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
 const musical=k=>['strings','pond','bell','pad','drone'].includes(k)
@@ -144,6 +145,15 @@ function makeBar(){
   for(const j of jazz?[1,4,7]:[0,5])if(randomNote()<density)
    for(const note of jazz?chord:[root-n,root-3])add(j,'strings',note,rock?2:1.25,.052)
   if(dayEnergy()>.57)for(let i=0;i<8;i++)if(randomNote()<density)add(i,'beat',i,0,rock?.081:.037)
+ }else if(id==='palm'){
+  for(let i of [0,3,6])if(randomNote()<density)add(i,'strings',root-n+choice([0,2,3]),.72,.093)
+  for(let i of [2,5])if(randomNote()<density)add(i,'bell',root+n+choice([0,2]),.62,.044)
+ }else if(id==='juniper'){
+  if(scoreBar%2===0)add(0,'strings',root-n,5,.093)
+  if(randomNote()<density)add(5,'strings',root+2,3,.073)
+ }else if(id==='cottonwood'){
+  const chord=harmony(root)
+  for(let i of [0,2,3,5,7])if(!i||randomNote()<density)add(i,'strings',chord[[0,0,1,2,0,1,0,2][i]%chord.length],3.2,.073)
  }else if(id==='torrey'||id==='maple'){
   const chord=harmony(root)
   for(const j of [0,2,5,7])if(randomNote()<density)add(j,'strings',choice(chord),2.8,.069)

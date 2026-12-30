@@ -183,7 +183,7 @@ const scenes={sakura}
 function scene(){
  if(!scenes[s.garden]){
    cloud=[];layer=0;seed=771
-   const build={mojave,sonora,maple,torrey,redwood}[s.garden]
+   const build=southwest[s.garden]?g=>southwestGarden(g,s.garden):{mojave,sonora,maple,torrey,redwood}[s.garden]
    build({dot,ball,box,limb,rand,set:n=>layer=n})
    scenes[s.garden]=bake()
  }
@@ -218,6 +218,12 @@ function render(){
   if(id===12&&Math.sin(data[i]*.28+data[i+2]*.18)*.5+.5>levels.rain/40)continue
   id=5
  }
+ if(id===8&&s.garden==='cottonwood'){
+  if(s.season===3)continue
+  id=3
+  const f=(c>>8&255)/198
+  if(!s.autumn)c=tint(s.season===2?'559946':'abce45',f)
+ }
  if(id===8&&s.garden==='maple'){
   if(s.season===3)continue
   id=3
@@ -243,7 +249,7 @@ function render(){
  }
  if(s.garden!=='sakura'){
  let red=c&255,g=c>>8&255,b=c>>16&255
- if((id===2||id===9&&!isCoast())&&levels.bell&&red>180){
+ if((id===2||id===9&&!isCoast()&&!southwest[s.garden])&&levels.bell&&red>180){
  let light=levels.bell/100
  red=255;g=Math.min(255,g+light*71);b=Math.min(255,b+light*38)
  }else{
@@ -251,14 +257,14 @@ function render(){
  }
  c=0xff000000|red|g<<8|b<<16
  }
- if(s.season===3&&!(isCoast()&&id===4)&&data[i+1]>=2&&data[i+1]>=caps[column(i)]-.32){
+ if(s.season===3&&!(id===4&&(isCoast()||southwest[s.garden]))&&data[i+1]>=2&&data[i+1]>=caps[column(i)]-.32){
  c=tint('e9f5ff',.93-.065*data[i]/88+.042*sin(data[i+2]*.6))
  pixel(data[i],data[i+1]+.8,data[i+2],c,id,r)
  }
- if((id===2||id===9&&!isCoast())&&(c&255)>145&&!levels.bell)c=tint('626572')
+ if((id===2||id===9&&!isCoast()&&!southwest[s.garden])&&(c&255)>145&&!levels.bell)c=tint('626572')
  pixel(data[i],data[i+1],data[i+2],c,id,r)
  }
- if(!s.desert&&!isCoast()&&s.autumn)for(let i=0;i<140;i++){
+ if(!s.desert&&!isCoast()&&!southwest[s.garden]&&s.autumn)for(let i=0;i<140;i++){
  let x=-32+37*sin(i*7.72),z=19+42*sin(i*12.12)
  if(!pond(x,z))pixel(x,5,z,tint(['ffae39','d94d20','ffd065'][i%3]),3,1)
  }
@@ -304,7 +310,9 @@ function frame(ms){
  prev=ms;if(dirty)render();else{buf.set(cache);dep.set(baseDepth);ids.set(baseIds)}
  let t=motion?sceneTime(ms):0
  const wind=live.wind/100,rain=live.rain/100,bloom=live.strings/100,fish=live.pond/100,birds=live.birds/100,light=live.bell/100
- if(isCoast()){
+ if(southwest[s.garden]){
+  swMotion(s.garden,t,pixel,tint,fish,light,bloom,wind)
+ }else if(isCoast()){
   const island=s.garden==='torrey'
   for(let i=0;i<fish*90;i++){
    const x=59*sin(i*13+t*.035),z=island?47+7*sin(i*5+t*.9):37+6*sin(x*.094)+4*cos(i)
@@ -355,7 +363,7 @@ function frame(ms){
  let y=117-143*v
  if(y>1)pixel(x,y,z,tint(i%2?'ffffff':'d3efff'),5,i%4?1:0)
  }
- }else if(s.desert||isCoast()){
+ }else if(s.desert||isCoast()||southwest[s.garden]){
  if(s.garden==='mojave'&&s.season===1)for(let i=0;i<7;i++)pixel(68*sin(t*.18+i),5,18+cos(i)*5,tint("bd6a39"),6,2)
  }else if(s.season===2){
  for(let i=0;i<14+light*48;i++){
@@ -490,7 +498,7 @@ function frame(ms){
   glow.addColorStop(1,'#ff682000')
   ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2)
  }
- }else if(s.desert&&light&&visible(42,59,15)){
+ }else if(!southwest[s.garden]&&s.desert&&light&&visible(42,59,15)){
  const [x,y]=project(42,59,15),r=L*(15+15*light)
  const glow=ctx.createRadialGradient(x,y,0,x,y,r)
  glow.addColorStop(0,'rgba(255,244,152,'+(.42+night*.38)+')');glow.addColorStop(.52,'rgba(255,56,104,'+(.15+night*.21)+')');glow.addColorStop(1,'#ff679900')
@@ -499,7 +507,7 @@ function frame(ms){
  let [a,b]=project(5+j*4,31+(5+j*4)*.18,11+(5+j*4)*.14)
  ctx.fillStyle=j%2?'#ff7083':'#fffabc';ctx.fillRect(a,b,4,4)
  }
- }else if(!s.desert&&light&&visible(57,21,7)){
+ }else if(!southwest[s.garden]&&!s.desert&&light&&visible(57,21,7)){
  let [x,y]=project(57,21,7),r=(13+29*light+2*sin(t*2))*L
  let glow=ctx.createRadialGradient(x,y,0,x,y,r)
  glow.addColorStop(0,'rgba(255,248,166,'+(.52+light*.47)+')');glow.addColorStop(.43,'rgba(255,175,60,'+(.18+light*.36)+')');glow.addColorStop(1,'#ff942800')
@@ -523,6 +531,9 @@ function frame(ms){
   loc=s.garden==='torrey'?[-22+26*sin(t*.21),10,31]:[-32+13*sin(t*.063),16,22]
   dir=cos(t*(s.garden==='torrey'?.21:.063))>0?1:-1
  }
+ if(s.garden==='palm'){loc=[25+10*sin(t*.23),10,41];dir=cos(t*.23)>0?1:-1}
+ if(s.garden==='juniper')loc=[48*cos(a),58+11*sin(3*a),43*sin(a)]
+ if(s.garden==='cottonwood'){loc=[-12+13*sin(t*.18),10,12];dir=cos(t*.18)>0?1:-1}
  let [x,y]=project(...loc)
  let u=Math.max(2,Math.round(L*1.25))
  if(pans.birds&&audible)pans.birds.pan.setTargetAtTime(Math.max(-.88,Math.min(.88,(x-w/2)/(L*73))),ac.currentTime,.04)
@@ -530,9 +541,10 @@ function frame(ms){
  function ink(i,j,width,height,color){
  ctx.fillStyle=color;ctx.fillRect(x+(dir>0?i:-i-width)*u,y+j*u,width*u,height*u)
  }
- if(isCoast()||(s.desert?s.season!==1:s.season===2||s.season===1)){
- if(!isCoast())dir=1
- const glyph=isCoast()?wildlife[s.garden]:(s.desert?fauna:creatures)[s.season],palette={b:"#7285a5",W:"#373243",y:'#583b23',Y:'#e69d44',g:'#a5d659',G:'#23573f',w:'#fff4ca','.':'#232c29'}
+ if(southwest[s.garden]||isCoast()||(s.desert?s.season!==1:s.season===2||s.season===1)){
+ if(!isCoast()&&!southwest[s.garden])dir=1
+ const glyph=southwest[s.garden]||isCoast()?wildlife[s.garden]:(s.desert?fauna:creatures)[s.season],palette={b:"#7285a5",W:"#373243",y:'#583b23',Y:'#e69d44',g:'#a5d659',G:'#23573f',w:'#fff4ca','.':'#232c29'}
+ if(s.garden==='juniper')for(let n=0;n<4;n++)ink(n-4,-1-Math.round((n-3)*sin(12*t)),1,2,'#4775a1')
  if(singing)y-=Math.round(2*u*Math.abs(sin(age*13)))
  for(let j=0;j<glyph.length;j++)for(let i=0;i<glyph[j].length;i++){
  const c=palette[glyph[j][i]]

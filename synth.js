@@ -13,7 +13,7 @@ const scales=[[0,2,5,7,9],[0,1,5,7,8],[0,2,4,7,9],[0,3,5,7,10]],names={strings:'
 let ac,master,voices={},audible=false,beat=0
 let surfGain
 function coastSound(){
- if(surfGain)surfGain.gain.setTargetAtTime(s.garden==='torrey'?.22:0,ac.currentTime,.4)
+ if(surfGain)surfGain.gain.setTargetAtTime(s.garden==='torrey'?.22:s.garden==='palm'?.15:s.garden==='cottonwood'?.075:0,ac.currentTime,.4)
 }
 let roadGain,roadFilter,roadPan
 function roadAudio(x,z,along){
@@ -76,6 +76,9 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  if(!preset&&k==='strings'){
   if(s.garden==='redwood'){attack=.34;type='triangle';dur=dur*1.65+.5;amp*=.73}
   if(s.garden==='torrey'){attack=.012;type='triangle';dur*=1.18}
+  if(s.garden==='palm'){attack=.006;type='sine';dur*=.68}
+  if(s.garden==='juniper'){attack=.018;dur*=1.24}
+  if(s.garden==='cottonwood'){attack=.011;amp*=.88}
   if(s.garden==='maple'){attack=.078;type='sine';dur*=1.45}
   if(s.garden==='sonora'){attack=.009;type='sine';dur*=.79}
  }
@@ -114,7 +117,7 @@ function note(k,hz,at,dur,amp,type='sine',end=0){
  osc.connect(gain);osc.start(at);osc.stop(at+dur+.02)
  }
 }
-function pitch(n){return (s.garden==='redwood'?164.814:s.garden==='torrey'?246.942:s.garden==='sonora'?329.628:s.garden==='maple'?196:s.desert?220:293.665)*2**((patch.shift+degree(n))/12)}
+function pitch(n){return (s.garden==='palm'?293.665:s.garden==='cottonwood'?220:s.garden==='juniper'?185:s.garden==='redwood'?164.814:s.garden==='torrey'?246.942:s.garden==='sonora'?329.628:s.garden==='maple'?196:s.desert?220:293.665)*2**((patch.shift+degree(n))/12)}
 function chime(){if(!audible)return;[1,2.01,3.94].forEach((p,i)=>note('bell',pitch(scales[scale].length)*p,ac.currentTime+.01,3-i*.4,.28/(1+i)))}
 // Phrases share a contour for a few bars, then grow into a new one.
 const pick=a=>a[Math.floor(Math.random()*a.length)]
@@ -133,6 +136,19 @@ function sing(at,manual=false){
  g.gain.exponentialRampToValueAtTime(volume*.78,start+d*.76)
  g.gain.linearRampToValueAtTime(0,start+d)
  o.connect(g).connect(voices.birds);o.start(start);o.stop(start+d+.005)
+ }
+ if(s.garden==='palm'){
+  // Chuckwalla movement in leaf litter.
+  for(let i=0;i<9;i++)whistle(i*.046,.036,[680+Math.random()*580,380,144],.04)
+  return
+ }
+ if(s.garden==='juniper'){
+  for(let i of [0,.46])for(let h of [1,2,3])whistle(i,.29,[890,1200,1110,1140,830,700].map(x=>x*h),.062/h)
+  return
+ }
+ if(s.garden==='cottonwood'){
+  for(let h=1;h<7;h++)whistle(0,.73,[234,298,270,290,268,287,252,220].map(x=>x*h),.061/h)
+  return
  }
  if(s.garden==='torrey'){
   for(const i of [0,.32])whistle(i,.21,[570,1040,820,510,350],.083)
@@ -235,7 +251,13 @@ function schedule(at){
  }else if(k==='strings'){
  let f=pitch(n)
  note(k,f,t,d,v,'triangle')
- if(s.garden==='redwood'&&!patch.strings){
+ if(s.garden==='palm'&&!patch.strings){
+  note(k,f*3.99,t,.21,v*.25,'sine');note(k,f*.5,t,.38,v*.43)
+ }else if(s.garden==='juniper'&&!patch.strings){
+  note(k,f*2.007,t+.12,2.7,v*.22);note(k,f*.5,t,4.3,v*.32)
+ }else if(s.garden==='cottonwood'&&!patch.strings){
+  note(k,f*2,t,.6,v*.24);note(k,f*3,t,.22,v*.15)
+ }else if(s.garden==='redwood'&&!patch.strings){
   note(k,f*.5,t,3.9,v*.41)
   note(k,f*2.002,t+.09,2.4,v*.09)
  }else if(s.garden==='torrey'&&!patch.strings){

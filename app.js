@@ -111,7 +111,7 @@ $('settings').onclick=()=>{
  s.auto=$('auto').checked;motion=s.motion=$("move").checked;reframe();closePanel();refresh()}
 }
 $('historyBtn').onclick=()=>{
- openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><div class="row"><button class="primary" id="export">Export CSV</button><button id="about" aria-expanded="false" aria-controls="guide">About</button></div><section id="guide" hidden><h3>Arboretime · 木の刻</h3><p>Arboretime pairs a focus clock with a miniature garden. Drag to turn the garden, tap the tree name to switch landscapes, or change the season to hear different wildlife.</p><p>Turn on <strong>Sound</strong> to hear music generated as you work. Tap a building for chords or the pot for a low drone. Tap a layer name in <strong>Sounds</strong> for effects, dice, and locks. Try a station in <strong>Radio</strong> or start <strong>Drift</strong> in Gardener. Drift moves unlocked layers within your volume limits. Tap the tree name for Surprise me.</p><p><strong>Pomodoro</strong> alternates focus and breaks. <strong>Chess Plus</strong> counts time on one task at a time. <strong>Combined</strong> lets you switch tasks within a Pomodoro.</p><p>Choose Winter in Torrey Pine or Redwood and tap a window to switch the Christmas lights on or off. Turn on rain in Ocotillo to bring out its scarlet flowers. In Japanese Maple, tap a lantern to light the path. In all gardens except Sakura, tap the sky button to pick a time of day. <strong>Cycle</strong> repeats every 12 minutes with motion on. <strong>Focus</strong> follows each timed focus interval from dawn to night. Pause the clock to hold the sky. Breaks bring back dawn. Chess Plus uses Cycle instead.</p></section>')
+ openPanel('Time log','<label>Day<input type="date" id="date"></label><div id="summary"></div><p>Saved in this browser on this device. Task time includes completed and partial intervals.</p><div class="row"><button class="primary" id="export">Export CSV</button><button id="about" aria-expanded="false" aria-controls="guide">About</button></div><section id="guide" hidden><h3>Arboretime · 木の刻</h3><p>Arboretime pairs a focus clock with a miniature garden. Drag to turn the garden, tap the tree name to switch landscapes, or change the season to explore a new scale.</p><p>In Fan Palm, a chuckwalla wanders past a shelter inspired by a Cahuilla kish. In One-seed Juniper, a pinyon jay circles homes inspired by Hopi mesa villages. In Cottonwood, look for a sheep near the Diné hogan as the leaves turn gold. These miniatures pair imagined landscapes with original synthesized music.</p><p>Turn on <strong>Sound</strong> to hear music generated as you work. Tap a building for chords or the pot for a low drone. Tap a layer name in <strong>Sounds</strong> for effects, dice, and locks. Try a station in <strong>Radio</strong> or start <strong>Drift</strong> in Gardener. Drift moves unlocked layers within your volume limits. Tap the tree name for Surprise me.</p><p><strong>Pomodoro</strong> alternates focus and breaks. <strong>Chess Plus</strong> counts time on one task at a time. <strong>Combined</strong> lets you switch tasks within a Pomodoro.</p><p>Choose Winter in Torrey Pine or Redwood and tap a window to switch the Christmas lights on or off. Turn on rain in Ocotillo to bring out its scarlet flowers. In Japanese Maple, tap a lantern to light the path. In all gardens except Sakura, tap the sky button to pick a time of day. <strong>Cycle</strong> repeats every 12 minutes with motion on. <strong>Focus</strong> follows each timed focus interval from dawn to night. Pause the clock to hold the sky. Breaks bring back dawn. Chess Plus uses Cycle instead.</p></section>')
  $('about').onclick=()=>{
   const guide=$('guide')
   guide.hidden=!guide.hidden
@@ -209,9 +209,9 @@ const wildlife={
 }
 const seasons=['Spring','Autumn','Summer','Winter'],following=[2,3,1,0]
 function seasonView(){
- names.birds=isCoast()?(s.garden==='torrey'?'Island fox':'Slug · drops'):(s.desert?['Roadrunner','Raven','Jackrabbit','Coyote']:['Uguisu','Cricket','Frog','Snow bird'])[s.season]
+ names.birds=southwest[s.garden]?.[2]??(isCoast()?(s.garden==='torrey'?'Island fox':'Slug · drops'):(s.desert?['Roadrunner','Raven','Jackrabbit','Coyote']:['Uguisu','Cricket','Frog','Snow bird'])[s.season])
  const creature=$('btnbirds')
- creature.innerHTML=artwork.birds=spriteSVG(isCoast()?wildlife[s.garden]:(s.desert?fauna:creatures)[s.season])
+ creature.innerHTML=artwork.birds=spriteSVG(southwest[s.garden]||isCoast()?wildlife[s.garden]:(s.desert?fauna:creatures)[s.season])
  creature.title=names.birds;creature.setAttribute('aria-label',names.birds)
  if(chosen==='birds')selectVoice('birds')
  s.autumn=s.season===1
@@ -262,6 +262,11 @@ const gardenIcons={
  maple:{strings:['     P    ',' p  PPP  p',' PP YPY PP','  PPPPPPP ','pPPYYYYPPp',' PPPYYYPP ','   PYyYP  ','     y    ','     y    '],pond:['   bbb    ','  bwwwb   ','   bbbb   ','    wwwb  ','   bbbb   ',' bwwwb    ','bbbbbb    ',' wwwbbb   ','    bbbb  ']}
 }
 gardenIcons.redwood.pond=gardenIcons.maple.pond
+for(const [id,[name,latin,animal,strings,pond,pad,drone]] of Object.entries(southwest)){
+ gardens[id]=[name,latin,{strings,pond,bell:'Glow · bells',pad,drone},[name,pond.split(' ·')[0],'Glow',strings.split(' ·')[1]]]
+ wildlife[id]=swArt[{palm:'lizard',juniper:'jay',cottonwood:'sheep'}[id]]
+ gardenIcons[id]={strings:swArt[id],pad:swArt[{palm:'kish',juniper:'mesa',cottonwood:'hogan'}[id]],bell:desertIcons.bell,pond:id==='juniper'?gardenIcons.maple.pond.map(r=>r.replaceAll('b','y')):gardenIcons.maple.pond,drone:desertIcons.drone.map(r=>r.replaceAll('b',id==='cottonwood'?'P':'y'))}
+}
 if(!Object.hasOwn(gardens,s.garden))s.garden=s.desert?'mojave':'sakura'
 
 function gardenView(){
@@ -293,7 +298,7 @@ $('sky').onclick=()=>{
 $('tree').setAttribute('aria-haspopup','dialog')
 $('tree').onclick=()=>{
  openPanel('Choose a garden','<div id="orchard">'+Object.entries(gardens).map(([id,[label,latin]])=>
-  '<button data-choice="'+id+'" aria-pressed="'+(id===s.garden)+'"><img alt="" src="views/'+id+'.png"><strong>'+label+'</strong><i>'+latin+'</i></button>'
+  '<button data-choice="'+id+'" aria-pressed="'+(id===s.garden)+'"><img alt="" src="views/'+id+(southwest[id]?'.svg':'.png')+'"><strong>'+label+'</strong><i>'+latin+'</i></button>'
  ).join('')+'</div><div class="minirow"><button id="surprise">'+die+' Surprise me</button>'+(s.visit?'<button id="returnGarden">Go back</button>':'')+'</div>'+travelControls()+'<p>Surprise me tries a temporary mix. Choose another garden to leave it, or save it in Sounds. Automatic changes use each garden’s saved mix.</p>')
  bindTravel()
  $('surprise').onclick=()=>{closePanel();surprise()}
@@ -318,7 +323,12 @@ function switchScene(id){
  if(ac){if(s.garden!=="mojave")roadGain.gain.setTargetAtTime(0,ac.currentTime,.04)}
  if(audible)sing(ac.currentTime+.04,true)
 }
-function defaultMix(id){return ({
+function defaultMix(id){
+ if(southwest[id]){
+  const [tempo,season,scales]=southwest[id].slice(7)
+  return {levels:{strings:57,wind:22,pond:id==='palm'?46:31,rain:0,birds:25,bell:28,pad:33,drone:16},patch:{...initial,tempo,echo:18,space:34,detune:4},season,scales:[...scales]}
+ }
+ return ({
   torrey:{levels:{strings:60,wind:38,pond:42,rain:0,birds:27,bell:40,pad:25,drone:12},patch:{...initial,tempo:75,space:28,echo:17,detune:4},scales:[2,0,2,0],season:2},
   redwood:{levels:{strings:48,wind:19,pond:35,rain:14,birds:22,bell:48,pad:33,drone:22},patch:{...initial,tempo:60,space:46,echo:15,detune:5},scales:[0,3,0,3],season:1},
   sonora:{levels:{strings:59,wind:16,pond:51,rain:22,birds:14,bell:25,pad:24},patch:{...initial,tempo:94,space:16,echo:12,detune:3},scales:[2,0,2,2],season:2},
